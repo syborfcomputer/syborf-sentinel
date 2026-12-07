@@ -1,8 +1,9 @@
 //! Isolated worker process broker for Syborf Sentinel™.
 //!
-//! Spawns `sentinel-worker.exe` inside a restricted Windows Job Object
-//! (memory cap, active-process limit = 1, kill-on-close) and communicates
-//! exclusively over length-prefixed `sentinel-ipc` frames.
+//! Spawns `sentinel-worker.exe` under a restricted Windows Job Object
+//! (`256 MiB` memory limit, `ACTIVE_PROCESS_LIMIT = 1`, `KILL_ON_JOB_CLOSE`),
+//! while `sentinel-worker` applies process-level exploit mitigations (ACG,
+//! strict handle checks, image-load restrictions, child-process block) at startup.
 
 use sentinel_ipc::{decode_response, encode_request, ScanRequest, ScanResponse, MAX_RESPONSE_BYTES};
 use std::io::{self, BufWriter, Read, Write};
@@ -11,10 +12,20 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 const WORKER_MEMORY_LIMIT_BYTES: usize = 256 * 1024 * 1024;
 
+/// Security isolation profile active on a spawned worker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SandboxProfile {
+    pub job_object: bool,
+    pub acg_and_mitigations: bool,
+    pub child_process_blocked: bool,
+    pub appcontainer: bool,
+}
+
 /// Manages a persistent, crash-recoverable `sentinel-worker` child process.
 pub struct WorkerBroker {
     worker_path: PathBuf,
     active: Option<ActiveWorker>,
+    last_profile: Option<SandboxProfile>,
 }
 
 struct ActiveWorker {
@@ -23,6 +34,7 @@ struct ActiveWorker {
     stdout: ChildStdout,
     #[cfg(windows)]
     _job: WinJobHandle,
+    profile: SandboxProfile,
 }
 
 impl WorkerBroker {
@@ -31,6 +43,7 @@ impl WorkerBroker {
         Self {
             worker_path,
             active: None,
+            last_profile: None,
         }
     }
 
@@ -56,6 +69,11 @@ impl WorkerBroker {
         &self.worker_path
     }
 
+    /// Returns the active or most recently applied sandbox profile.
+    pub fn sandbox_profile(&self) -> Option<SandboxProfile> {
+        self.active.as_ref().map(|w| w.profile).or(self.last_profile)
+    }
+
     /// Sends a [`ScanRequest`] to the isolated worker, respawning once if the
     /// worker crashed or exited unexpectedly.
     pub fn scan(&mut self, req: &ScanRequest) -> io::Result<ScanResponse> {
@@ -64,7 +82,9 @@ impl WorkerBroker {
 
         for attempt in 0..2 {
             if self.active.is_none() {
-                self.active = Some(spawn_worker(&self.worker_path)?);
+                let spawned = spawn_worker(&self.worker_path)?;
+                self.last_profile = Some(spawned.profile);
+                self.active = Some(spawned);
             }
             let worker = self.active.as_mut().expect("worker initialized");
             match roundtrip_frame(worker, &encoded) {
@@ -136,7 +156,13 @@ fn spawn_worker(worker_path: &Path) -> io::Result<ActiveWorker> {
     let mut child = cmd.spawn()?;
 
     #[cfg(windows)]
-    let job = attach_restricted_job(&child, WORKER_MEMORY_LIMIT_BYTES)?;
+    let job = {
+        use std::os::windows::io::AsRawHandle;
+        attach_restricted_job(
+            child.as_raw_handle() as *mut core::ffi::c_void,
+            WORKER_MEMORY_LIMIT_BYTES,
+        )?
+    };
 
     let stdin = child
         .stdin
@@ -153,6 +179,12 @@ fn spawn_worker(worker_path: &Path) -> io::Result<ActiveWorker> {
         stdout,
         #[cfg(windows)]
         _job: job,
+        profile: SandboxProfile {
+            job_object: cfg!(windows),
+            acg_and_mitigations: cfg!(windows),
+            child_process_blocked: cfg!(windows),
+            appcontainer: false,
+        },
     })
 }
 
@@ -171,9 +203,10 @@ impl Drop for WinJobHandle {
 }
 
 #[cfg(windows)]
-fn attach_restricted_job(child: &Child, memory_limit_bytes: usize) -> io::Result<WinJobHandle> {
-    use std::os::windows::io::AsRawHandle;
-
+fn attach_restricted_job(
+    proc_handle: *mut core::ffi::c_void,
+    memory_limit_bytes: usize,
+) -> io::Result<WinJobHandle> {
     let job = unsafe { win_job::CreateJobObjectW(core::ptr::null_mut(), core::ptr::null()) };
     if job.is_null() {
         return Err(io::Error::last_os_error());
@@ -199,7 +232,6 @@ fn attach_restricted_job(child: &Child, memory_limit_bytes: usize) -> io::Result
         return Err(io::Error::last_os_error());
     }
 
-    let proc_handle = child.as_raw_handle() as *mut core::ffi::c_void;
     let assigned = unsafe { win_job::AssignProcessToJobObject(handle.0, proc_handle) };
     if assigned == 0 {
         return Err(io::Error::last_os_error());

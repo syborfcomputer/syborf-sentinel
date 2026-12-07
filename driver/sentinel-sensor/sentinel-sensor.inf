@@ -1,0 +1,66 @@
+; Syborf Sentinel™ — Minimal Kernel Sensor Minifilter INF (Milestone 1.3)
+; NOTE: Altitude 329990 is a development/test placeholder inside FSFilter Activity Monitor
+; prior to official Microsoft Minifilter Altitude registration.
+
+[Version]
+Signature   = "$Windows NT$"
+Class       = "ActivityMonitor"
+ClassGuid   = {b86dff51-a31e-4bac-b3cf-e8cfe75c9fc2}
+Provider    = %ProviderString%
+DriverVer   = 12/07/2026,0.1.0.0
+CatalogFile = sentinel-sensor.cat
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir          = 13
+SentinelSensor.Files    = 13
+
+[DefaultInstall.NTamd64]
+OptionDesc = %ServiceDescription%
+CopyFiles  = SentinelSensor.Files
+
+[DefaultInstall.NTamd64.Services]
+AddService = %ServiceName%,,SentinelSensor.Service
+
+[DefaultUninstall.NTamd64]
+LegacyUninstall = 1
+DelFiles        = SentinelSensor.Files
+
+[DefaultUninstall.NTamd64.Services]
+DelService = %ServiceName%,0x200
+
+[SentinelSensor.Service]
+DisplayName      = %ServiceName%
+Description      = %ServiceDescription%
+ServiceBinary    = %13%\sentinel-sensor.sys
+Dependencies     = FltMgr
+ServiceType      = 2 ; SERVICE_FILE_SYSTEM_DRIVER
+StartType        = 3 ; SERVICE_DEMAND_START (Phase 1 test mode)
+ErrorControl     = 1 ; SERVICE_ERROR_NORMAL
+LoadOrderGroup   = "FSFilter Activity Monitor"
+AddReg           = SentinelSensor.AddRegistry
+
+[SentinelSensor.AddRegistry]
+HKR,"Parameters","SupportedFeatures",0x00010001,0x3
+HKR,"Parameters\Instances","DefaultInstance",0x00000000,%DefaultInstance%
+HKR,"Parameters\Instances\"%Instance1.Name%,"Altitude",0x00000000,%Instance1.Altitude%
+HKR,"Parameters\Instances\"%Instance1.Name%,"Flags",0x00010001,%Instance1.Flags%
+
+[SentinelSensor.Files]
+sentinel-sensor.sys
+
+[SourceDisksNames]
+1 = %DiskId1%,,,
+
+[SourceDisksFiles]
+sentinel-sensor.sys = 1,,
+
+[Strings]
+ProviderString     = "Syborf Computer"
+ServiceDescription = "Syborf Sentinel Minimal Telemetry Minifilter Driver"
+ServiceName        = "SyborfSentinelSensor"
+DiskId1            = "Syborf Sentinel Driver Installation Media"
+DefaultInstance    = "SyborfSentinelInstance"
+Instance1.Name     = "SyborfSentinelInstance"
+Instance1.Altitude = "329990"
+Instance1.Flags    = 0x0

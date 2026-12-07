@@ -12,7 +12,6 @@ Cargo.lock
 *.cer
 *.pfx
 *.cat
-*.inf
 x64/
 ARM64/
 Debug/

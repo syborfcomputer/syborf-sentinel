@@ -1,6 +1,6 @@
 //! Core orchestration tying together clean-file caching and sandboxed scanning.
 
-use crate::broker::WorkerBroker;
+use crate::broker::{SandboxProfile, WorkerBroker};
 use crate::cache::{CacheStats, CleanFileCache, FileIdentity};
 use sentinel_ipc::{ScanRequest, ScanResponse, MAX_SCAN_PAYLOAD_BYTES};
 use sentinel_worker::scanner;
@@ -14,6 +14,7 @@ pub struct ScanOutcome {
     pub response: ScanResponse,
     pub cache_hit: bool,
     pub isolated_worker: bool,
+    pub sandbox_profile: Option<SandboxProfile>,
 }
 
 /// Coordinates clean-file cache lookups, bounded file reads, and isolated worker scans.
@@ -53,6 +54,7 @@ impl CoreEngine {
                     },
                     cache_hit: true,
                     isolated_worker: false,
+                    sandbox_profile: None,
                 });
             }
         }
@@ -69,15 +71,16 @@ impl CoreEngine {
         f.read_to_end(&mut data)?;
 
         let display = path.display().to_string();
-        let (response, isolated_worker) = if let Some(broker) = &mut self.broker {
+        let (response, isolated_worker, sandbox_profile) = if let Some(broker) = &mut self.broker {
             let req = ScanRequest {
                 request_id: req_id,
                 path: display,
                 data,
             };
-            (broker.scan(&req)?, true)
+            let resp = broker.scan(&req)?;
+            (resp, true, broker.sandbox_profile())
         } else {
-            (scanner::analyze_bytes(req_id, &display, &data), false)
+            (scanner::analyze_bytes(req_id, &display, &data), false, None)
         };
 
         if use_cache {
@@ -93,6 +96,7 @@ impl CoreEngine {
             response,
             cache_hit: false,
             isolated_worker,
+            sandbox_profile,
         })
     }
 

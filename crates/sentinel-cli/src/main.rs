@@ -295,6 +295,14 @@ fn print_text_result(path: &str, outcome: &ScanOutcome) {
     let resp = &outcome.response;
     let source = if outcome.cache_hit {
         "cache"
+    } else if let Some(p) = outcome.sandbox_profile {
+        if p.appcontainer {
+            "worker-appcontainer"
+        } else if p.acg_and_mitigations {
+            "worker-acg-job"
+        } else {
+            "worker-job"
+        }
     } else if outcome.isolated_worker {
         "worker-job"
     } else {
@@ -333,14 +341,22 @@ fn outcome_to_json(path: &str, outcome: &ScanOutcome) -> String {
         })
         .collect();
 
+    let (acg, child_blocked, appcontainer) = outcome
+        .sandbox_profile
+        .map(|p| (p.acg_and_mitigations, p.child_process_blocked, p.appcontainer))
+        .unwrap_or((false, false, false));
+
     format!(
-        "{{\"path\":\"{}\",\"verdict\":\"{}\",\"risk_score\":{},\"is_pe\":{},\"cache_hit\":{},\"isolated_worker\":{},\"entropy\":{:.4},\"sha256\":\"{}\",\"findings\":[{}]}}",
+        "{{\"path\":\"{}\",\"verdict\":\"{}\",\"risk_score\":{},\"is_pe\":{},\"cache_hit\":{},\"isolated_worker\":{},\"acg_mitigations\":{},\"child_process_blocked\":{},\"appcontainer\":{},\"entropy\":{:.4},\"sha256\":\"{}\",\"findings\":[{}]}}",
         json_escape(path),
         resp.verdict.as_str(),
         resp.risk_score,
         resp.is_pe,
         outcome.cache_hit,
         outcome.isolated_worker,
+        acg,
+        child_blocked,
+        appcontainer,
         resp.entropy,
         resp.sha256_hex,
         findings_json.join(",")
