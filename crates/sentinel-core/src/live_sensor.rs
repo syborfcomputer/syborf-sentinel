@@ -389,7 +389,7 @@ fn enumerate_os_processes() -> io::Result<Vec<LiveProcessInfo>> {
         let exe = fs::read_link(entry.path().join("exe"))
             .map(|p| p.display().to_string())
             .or_else(|_| fs::read_to_string(entry.path().join("comm")).map(|s| s.trim().to_owned()))
-            .unwrap_or_else(|_| name);
+            .unwrap_or(name);
         list.push(LiveProcessInfo {
             pid,
             parent_pid: 0,

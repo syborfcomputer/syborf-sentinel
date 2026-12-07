@@ -43,7 +43,11 @@ const DASHBOARD_HTML: &str = r##"<!doctype html>
 <body>
 <header>
   <div><h1>Syborf Sentinel™ Local Security Console</h1><div class="sub">Syborf Computer · 127.0.0.1 Offline-First Console</div></div>
-  <button class="sec" onclick="refreshState()">Refresh</button>
+  <div class="row">
+    <a href="/download/SyborfSentinelSetup.exe" download="SyborfSentinelSetup.exe"><button>Download Installer (.exe)</button></a>
+    <a href="/download/SyborfSentinel.exe" download="SyborfSentinel.exe"><button class="sec">Download App (.exe)</button></a>
+    <button class="sec" onclick="refreshState()">Refresh</button>
+  </div>
 </header>
 <main>
   <div class="cards" id="cards"></div>
@@ -328,6 +332,12 @@ fn handle_http_client(stream: &mut TcpStream) {
             let resp = handle_restore_api(id);
             write_http_response(stream, "200 OK", "application/json", &resp);
         }
+        ("GET", "/download/SyborfSentinelSetup.exe") => {
+            serve_local_binary(stream, "SyborfSentinelSetup.exe");
+        }
+        ("GET", "/download/SyborfSentinel.exe") => {
+            serve_local_binary(stream, "SyborfSentinel.exe");
+        }
         _ => write_http_response(
             stream,
             "404 Not Found",
@@ -431,13 +441,61 @@ fn handle_restore_api(id: i64) -> String {
 }
 
 fn write_http_response(stream: &mut TcpStream, status: &str, content_type: &str, body: &str) {
+    write_http_bytes(stream, status, content_type, None, body.as_bytes());
+}
+
+fn write_http_bytes(
+    stream: &mut TcpStream,
+    status: &str,
+    content_type: &str,
+    download_name: Option<&str>,
+    body: &[u8],
+) {
+    let disp = download_name
+        .map(|n| format!("Content-Disposition: attachment; filename=\"{n}\"\r\n"))
+        .unwrap_or_default();
     let header = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\n{disp}Content-Length: {}\r\nConnection: close\r\n\r\n",
         body.len()
     );
     let _ = stream.write_all(header.as_bytes());
-    let _ = stream.write_all(body.as_bytes());
+    let _ = stream.write_all(body);
     let _ = stream.flush();
+}
+
+fn serve_local_binary(stream: &mut TcpStream, filename: &str) {
+    let mut candidates = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            candidates.push(dir.join(filename));
+            if let Some(root) = dir.parent().and_then(|p| p.parent()) {
+                candidates.push(root.join("dist").join(filename));
+                candidates.push(root.join("target").join("release").join(filename));
+            }
+        }
+    }
+    candidates.push(PathBuf::from("dist").join(filename));
+
+    for c in candidates {
+        if c.is_file() {
+            if let Ok(bytes) = std::fs::read(&c) {
+                write_http_bytes(
+                    stream,
+                    "200 OK",
+                    "application/octet-stream",
+                    Some(filename),
+                    &bytes,
+                );
+                return;
+            }
+        }
+    }
+    write_http_response(
+        stream,
+        "404 Not Found",
+        "application/json",
+        "{\"error\":\"executable not staged locally; run scripts/build-exe.ps1\"}",
+    );
 }
 
 fn json_esc(s: &str) -> String {

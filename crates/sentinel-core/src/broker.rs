@@ -12,6 +12,7 @@ use std::io::{self, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
+#[cfg(windows)]
 const WORKER_MEMORY_LIMIT_BYTES: usize = 256 * 1024 * 1024;
 
 /// Security isolation profile active on a spawned worker.
