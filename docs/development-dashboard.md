@@ -56,9 +56,8 @@
 ## Open Tasks
 
 1. **Kernel Driver Build & WHQL/Test-Signing Pipeline:** Compile `driver/sentinel-sensor/sentinel_sensor.c` inside a Windows Driver Kit (WDK) runner and validate minifilter callback registration in a Windows VM.
-2. **Real ETW Consumer Session (`StartTraceW` / `OpenTraceW`):** Bind `sentinel_core::sensor::TelemetrySource` to live Microsoft-Windows-Threat-Intelligence / kernel process ETW providers under elevated service privileges.
-3. **Signed Rule & Engine Update Bundles:** Implement detached Ed25519 signature verification for `sentinel-cli update`.
-4. **Phase 2 Copy-on-Write Rollback Engine:** Integrate VSS / transactional filesystem snapshots prior to destructive write operations.
+2. **Real-Time ETW Consumer Event Callback (`OpenTraceW` / `ProcessTrace`):** Extend `etw_consumer.rs` trace session controller (`StartTraceW` / `EnableTraceEx2` already implemented) with live `ProcessTrace` callback parsing alongside the active `LiveEndpointSensor`.
+3. **Phase 2 Copy-on-Write Rollback Engine:** Integrate VSS / transactional filesystem snapshots prior to destructive write operations.
 
 ---
 
@@ -71,7 +70,8 @@
 
 ## Next Sprint — Milestone 1.4 (`v0.2.0-alpha` Preparation)
 
-1. Live Windows Service wrapper (`SERVICE_WIN32_OWN_PROCESS`) orchestrating continuous `sentinel-core` + `sentinel-storage` background collection.
-2. WDK minifilter CI build job & signed `.sys` test-harness smoke tests.
-3. Desktop UI integration over local named-pipe IPC feeding Main Dashboard, Threat Detection, Quarantine, and Policy views.
-4. Ransomware pre-encryption canary files & volume rollback prototype (Phase 2 kickoff).
+1. ~~Live Windows Service wrapper (`SERVICE_WIN32_OWN_PROCESS`)~~ *(Done in `sentinel-cli service run|install|uninstall|status`)*.
+2. ~~Detached Ed25519 update manifest verification~~ *(Done in `sentinel-core::bundle_verify` & `sentinel-cli update --verify-signed`)*.
+3. Full `OpenTraceW` / `ProcessTrace` ETW kernel-event callback decoding (building on `StartTraceW` / `EnableTraceEx2` controller).
+4. WDK minifilter CI build job & signed `.sys` test-harness smoke tests.
+5. Ransomware pre-encryption canary files & volume rollback prototype (Phase 2 kickoff).

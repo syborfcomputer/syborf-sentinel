@@ -1,5 +1,6 @@
 use crate::commands::{extract_flag_value, load_all_rules, now_secs};
 use sentinel_containment::{ContainmentEngine, EnforcementMode};
+use sentinel_core::etw_consumer::AdaptiveEndpointSensor;
 use sentinel_core::live_sensor::LiveEndpointSensor;
 use sentinel_core::sensor::{collect_and_dispatch, MockEtwProvider};
 use sentinel_events::{trace_event, EventBus, LogLevel};
@@ -123,7 +124,7 @@ pub fn run_monitor_loop(opts: MonitorOptions, stop: Arc<AtomicBool>) -> i32 {
     let mut containment = ContainmentEngine::new(mode);
     let vault_dir = ContainmentEngine::default_vault_dir();
 
-    let mut sensor = LiveEndpointSensor::new(opts.watch_dirs.clone());
+    let mut sensor = AdaptiveEndpointSensor::new(opts.watch_dirs.clone());
     let etw = MockEtwProvider {
         enabled: true,
         ..Default::default()
@@ -138,10 +139,11 @@ pub fn run_monitor_loop(opts: MonitorOptions, stop: Arc<AtomicBool>) -> i32 {
             mode,
             ContainmentEngine::is_real_enforcement_compiled()
         );
+        println!("ETW Telemetry     : {}", sensor.etw_capability().detail);
         println!("Rules Loaded      : {}", registry.len());
         println!("Poll Interval     : {} ms", opts.interval_ms);
         println!("Watched Paths     :");
-        for d in sensor.watch_dirs() {
+        for d in sensor.inner_mut().watch_dirs() {
             println!("  - {}", d.display());
         }
         if opts.enforce && !ContainmentEngine::is_real_enforcement_compiled() {
@@ -187,7 +189,7 @@ pub fn run_monitor_loop(opts: MonitorOptions, stop: Arc<AtomicBool>) -> i32 {
             }
         }
 
-        let dropped = sensor.take_changed_files();
+        let dropped = sensor.inner_mut().take_changed_files();
         if !dropped.is_empty() {
             let reports = scan_parallel(&dropped, 2);
             for (idx, res) in reports.into_iter().enumerate() {

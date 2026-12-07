@@ -1,6 +1,8 @@
 use sentinel_containment::{ContainmentEngine, EnforcementMode};
 use sentinel_core::broker::WorkerBroker;
+use sentinel_core::bundle_verify::SignedBundleManifest;
 use sentinel_core::cache::CleanFileCache;
+use sentinel_core::etw_consumer::probe_etw_capability;
 use sentinel_core::live_sensor::LiveEndpointSensor;
 use sentinel_core::sensor::{
     collect_and_dispatch, MockEtwProvider, MockKernelSensor, RawSensorKind, RawSensorPacket,
@@ -66,6 +68,7 @@ pub fn print_engine_status() {
         ContainmentEngine::is_real_enforcement_compiled()
     );
     println!("Live OS Processes : {} visible", live_proc_count);
+    println!("ETW Trace Status  : {}", probe_etw_capability().detail);
     println!(
         "Active Policy     : powershell={}, scripts={}, network={}",
         policy.powershell.as_str(),
@@ -723,6 +726,45 @@ pub fn run_health_cmd() -> i32 {
 }
 
 pub fn run_update_cmd(args: &[String]) -> i32 {
+    if args.first().map(String::as_str) == Some("--verify-signed") {
+        let (Some(bundle), Some(manifest)) = (args.get(1), args.get(2)) else {
+            eprintln!("Usage: sentinel update --verify-signed <bundle_path> <manifest.json> [expected_pubkey_hex]");
+            return 2;
+        };
+        let pinned_pk = args.get(3).map(String::as_str);
+        let bundle_path = PathBuf::from(bundle);
+        let manifest_path = PathBuf::from(manifest);
+        let actual_hash = match scan_single_file(&bundle_path) {
+            Ok(rep) => rep.sha256_hex,
+            Err(e) => {
+                eprintln!(
+                    "Unable to hash update bundle '{}': {e}",
+                    bundle_path.display()
+                );
+                return 2;
+            }
+        };
+        return match SignedBundleManifest::load_and_verify(
+            &manifest_path,
+            &bundle_path,
+            &actual_hash,
+            pinned_pk,
+        ) {
+            Ok(m) => {
+                println!(
+                    "Signed Update Check : VALID (version={}, channel={})",
+                    m.version, m.channel
+                );
+                println!("SHA-256             : {}", m.sha256_hex);
+                println!("Ed25519 PubKey      : {}", m.public_key_hex);
+                0
+            }
+            Err(e) => {
+                eprintln!("Signed Update Check : FAILED ({e})");
+                1
+            }
+        };
+    }
     if args.first().map(String::as_str) == Some("--verify") {
         let Some(bundle) = args.get(1) else {
             eprintln!("Usage: sentinel update --verify <bundle_path> <expected_sha256>");

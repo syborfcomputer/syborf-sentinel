@@ -3,6 +3,7 @@
 mod commands;
 mod dashboard;
 mod monitor;
+mod service;
 
 use sentinel_core::broker::WorkerBroker;
 use sentinel_core::cache::CleanFileCache;
@@ -72,6 +73,12 @@ fn main() {
                 process::exit(code);
             }
         }
+        "service" => {
+            let code = service::run_service_cmd(&args[1..]);
+            if code != 0 {
+                process::exit(code);
+            }
+        }
         "dashboard" => {
             let code = dashboard::run_dashboard_cmd(&args[1..]);
             if code != 0 {
@@ -109,9 +116,10 @@ fn print_usage() {
          \tsentinel quarantine [list [--limit N] | file <path> [--enforce] [--reason R] | restore <id> [--enforce] | block-hash <sha256>]\n\
          \tsentinel policy [show | validate <file.json> | apply <file.json>]\n\
          \tsentinel monitor [--watch <dir>] [--enforce] [--interval-ms <ms>] [--cycles <n>]\n\
+         \tsentinel service [install | uninstall | status | run]\n\
          \tsentinel dashboard [--port 7845] [--with-monitor] [--open]\n\
          \tsentinel health\n\
-         \tsentinel update [--verify <bundle> <sha256>]\n\
+         \tsentinel update [--verify <bundle> <sha256> | --verify-signed <bundle> <manifest.json>]\n\
          \tsentinel version",
         env!("CARGO_PKG_VERSION")
     );
