@@ -170,6 +170,7 @@ fn end_to_end_sensor_rules_storage_policy_containment_pipeline() {
 #[test]
 fn cli_subcommands_execute_successfully() {
     let bin = env!("CARGO_BIN_EXE_sentinel-cli");
+    let work = temp_test_dir("cli_live");
     for sub in ["status", "health", "update", "policy"] {
         let out = Command::new(bin)
             .arg(sub)
@@ -181,4 +182,42 @@ fn cli_subcommands_execute_successfully() {
             String::from_utf8_lossy(&out.stderr)
         );
     }
+
+    let monitor_out = Command::new(bin)
+        .args([
+            "monitor",
+            "--watch",
+            &work.display().to_string(),
+            "--cycles",
+            "2",
+            "--interval-ms",
+            "100",
+        ])
+        .output()
+        .expect("spawn sentinel-cli monitor");
+    assert!(
+        monitor_out.status.success(),
+        "monitor failed: {}",
+        String::from_utf8_lossy(&monitor_out.stderr)
+    );
+
+    let bundle = work.join("bundle.txt");
+    fs::write(&bundle, b"Syborf Sentinel verified payload").expect("write bundle");
+    let report = sentinel_scanner::scan_single_file(&bundle).expect("hash bundle");
+    let verify_out = Command::new(bin)
+        .args([
+            "update",
+            "--verify",
+            &bundle.display().to_string(),
+            &report.sha256_hex,
+        ])
+        .output()
+        .expect("spawn update --verify");
+    assert!(
+        verify_out.status.success(),
+        "update --verify failed: {}",
+        String::from_utf8_lossy(&verify_out.stderr)
+    );
+
+    let _ = fs::remove_dir_all(&work);
 }

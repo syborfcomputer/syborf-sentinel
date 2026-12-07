@@ -1,22 +1,40 @@
 use sentinel_containment::{ContainmentEngine, EnforcementMode};
 use sentinel_core::broker::WorkerBroker;
 use sentinel_core::cache::CleanFileCache;
+use sentinel_core::live_sensor::LiveEndpointSensor;
 use sentinel_core::sensor::{
     collect_and_dispatch, MockEtwProvider, MockKernelSensor, RawSensorKind, RawSensorPacket,
 };
 use sentinel_events::{trace_event, EventBus, LogLevel};
 use sentinel_ipc::Verdict;
 use sentinel_policy::{PolicyConfig, PolicyManager};
-use sentinel_rules::RuleLoader;
+use sentinel_rules::{RuleLoader, RuleRegistry};
 use sentinel_scanner::{collect_targets, scan_parallel, scan_single_file};
 use sentinel_storage::{QuarantineRecord, SqliteRepository, StorageRepository};
+use std::fs;
 use std::path::PathBuf;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
+pub fn load_all_rules() -> RuleRegistry {
+    let mut registry = RuleLoader::load_default_rules();
+    let custom_path = SqliteRepository::default_path()
+        .parent()
+        .map(|d| d.join("custom_rules.txt"));
+    if let Some(p) = custom_path {
+        if let Ok(spec) = fs::read_to_string(&p) {
+            let _ = RuleLoader::load_custom_lines(&mut registry, &spec);
+        }
+    }
+    registry
+}
+
 pub fn print_engine_status() {
-    let registry = RuleLoader::load_default_rules();
+    let registry = load_all_rules();
     let containment = ContainmentEngine::new(EnforcementMode::Simulation);
     let db_path = SqliteRepository::default_path();
+    let live_proc_count = LiveEndpointSensor::snapshot_now()
+        .map(|v| v.len())
+        .unwrap_or(0);
 
     let (backend, events_count, detections_count, quarantine_count, policy) =
         match SqliteRepository::open(db_path.clone()) {
@@ -43,9 +61,11 @@ pub fn print_engine_status() {
         events_count, detections_count, quarantine_count
     );
     println!(
-        "Containment Mode  : {:?} (safe default)",
-        containment.mode()
+        "Containment Mode  : {:?} (real-enforcement compiled={})",
+        containment.mode(),
+        ContainmentEngine::is_real_enforcement_compiled()
     );
+    println!("Live OS Processes : {} visible", live_proc_count);
     println!(
         "Active Policy     : powershell={}, scripts={}, network={}",
         policy.powershell.as_str(),
@@ -402,9 +422,10 @@ pub fn run_quarantine_cmd(args: &[String]) -> i32 {
         }
         "file" => {
             let Some(file_str) = args.get(1) else {
-                eprintln!("Usage: sentinel quarantine file <path> [--reason <text>]");
+                eprintln!("Usage: sentinel quarantine file <path> [--enforce] [--reason <text>]");
                 return 2;
             };
+            let enforce = args.iter().any(|a| a == "--enforce");
             let reason = extract_flag_value(args, "--reason").unwrap_or("operator-request");
             let target = PathBuf::from(file_str);
             let sha256 = match scan_single_file(&target) {
@@ -415,15 +436,21 @@ pub fn run_quarantine_cmd(args: &[String]) -> i32 {
                 }
             };
 
-            let mut engine = ContainmentEngine::new(EnforcementMode::Simulation);
+            let mode = if enforce {
+                EnforcementMode::Enforce
+            } else {
+                EnforcementMode::Simulation
+            };
+            let mut engine = ContainmentEngine::new(mode);
             let vault_dir = ContainmentEngine::default_vault_dir();
+            let vault_dest = ContainmentEngine::quarantine_dest_path(&target, &vault_dir, &sha256);
             match engine.quarantine_file(&target, &vault_dir, &sha256, reason) {
                 Ok(action) => {
                     let rec = QuarantineRecord {
                         id: 0,
                         timestamp: action.timestamp,
                         original_path: target.display().to_string(),
-                        vault_path: vault_dir.display().to_string(),
+                        vault_path: vault_dest.display().to_string(),
                         sha256_hex: sha256.clone(),
                         mode: if action.executed {
                             "Enforce".into()
@@ -434,12 +461,79 @@ pub fn run_quarantine_cmd(args: &[String]) -> i32 {
                     };
                     let _ = repo.save_quarantine_record(&rec);
                     println!("Containment Decision : {}", action.detail);
+                    println!("Vault Artifact       : {}", vault_dest.display());
                     println!("SHA-256              : {sha256}");
-                    println!("Safety Note          : Default mode is Simulation (build with `--features real-enforcement` for live file moves).");
+                    if !action.executed {
+                        println!("Safety Note          : Simulation mode (use `--enforce` on a `real-enforcement` build for live moves).");
+                    }
                     0
                 }
                 Err(e) => {
                     eprintln!("Quarantine action failed: {e}");
+                    1
+                }
+            }
+        }
+        "restore" => {
+            let Some(id) = args.get(1).and_then(|s| s.parse::<i64>().ok()) else {
+                eprintln!("Usage: sentinel quarantine restore <id> [--enforce] [--reason <text>]");
+                return 2;
+            };
+            let enforce = args.iter().any(|a| a == "--enforce");
+            let reason = extract_flag_value(args, "--reason").unwrap_or("operator-restore");
+            let records = repo.query_quarantine(500).unwrap_or_default();
+            let Some(rec) = records.into_iter().find(|r| r.id == id) else {
+                eprintln!("Quarantine record #{id} not found");
+                return 2;
+            };
+            let vault_path = PathBuf::from(&rec.vault_path);
+            if !vault_path.is_file() {
+                eprintln!(
+                    "Vault artifact '{}' does not exist on disk (simulated entry or already moved)",
+                    rec.vault_path
+                );
+                return 1;
+            }
+            match scan_single_file(&vault_path) {
+                Ok(rep) if !rec.sha256_hex.is_empty() && rep.sha256_hex != rec.sha256_hex => {
+                    eprintln!(
+                        "SHA-256 verification failed on vault artifact (expected {}, got {})",
+                        rec.sha256_hex, rep.sha256_hex
+                    );
+                    return 1;
+                }
+                Err(e) => {
+                    eprintln!("Unable to verify vault artifact: {e}");
+                    return 1;
+                }
+                _ => {}
+            }
+            let mode = if enforce {
+                EnforcementMode::Enforce
+            } else {
+                EnforcementMode::Simulation
+            };
+            let mut engine = ContainmentEngine::new(mode);
+            match engine.restore_file(&vault_path, &PathBuf::from(&rec.original_path), reason) {
+                Ok(action) => {
+                    let _ = repo.save_quarantine_record(&QuarantineRecord {
+                        id: 0,
+                        timestamp: action.timestamp,
+                        original_path: rec.original_path,
+                        vault_path: rec.vault_path,
+                        sha256_hex: rec.sha256_hex,
+                        mode: if action.executed {
+                            "Restored".into()
+                        } else {
+                            "SimulatedRestore".into()
+                        },
+                        reason: reason.to_owned(),
+                    });
+                    println!("Restore Decision     : {}", action.detail);
+                    0
+                }
+                Err(e) => {
+                    eprintln!("Restore failed: {e}");
                     1
                 }
             }
@@ -628,7 +722,39 @@ pub fn run_health_cmd() -> i32 {
     0
 }
 
-pub fn run_update_cmd() -> i32 {
+pub fn run_update_cmd(args: &[String]) -> i32 {
+    if args.first().map(String::as_str) == Some("--verify") {
+        let Some(bundle) = args.get(1) else {
+            eprintln!("Usage: sentinel update --verify <bundle_path> <expected_sha256>");
+            return 2;
+        };
+        let Some(expected) = args.get(2) else {
+            eprintln!("Usage: sentinel update --verify <bundle_path> <expected_sha256>");
+            return 2;
+        };
+        let path = PathBuf::from(bundle);
+        return match scan_single_file(&path) {
+            Ok(rep) => {
+                if rep.sha256_hex.eq_ignore_ascii_case(expected.trim()) {
+                    println!("Bundle Verification : OK ({})", path.display());
+                    println!("SHA-256             : {}", rep.sha256_hex);
+                    0
+                } else {
+                    eprintln!(
+                        "Bundle Verification : MISMATCH (expected {}, got {})",
+                        expected.trim(),
+                        rep.sha256_hex
+                    );
+                    1
+                }
+            }
+            Err(e) => {
+                eprintln!("Unable to inspect update bundle '{}': {e}", path.display());
+                2
+            }
+        };
+    }
+
     println!("=== Syborf Sentinel™ Update Status ===");
     println!("Product             : Syborf Sentinel™ (Syborf Computer)");
     println!("Chief Architect     : Festus Wemwen Isibor");
@@ -637,13 +763,12 @@ pub fn run_update_cmd() -> i32 {
         env!("CARGO_PKG_VERSION")
     );
     println!("Operating Mode      : Offline-First / Zero Cloud Telemetry");
-    println!("Signature Policy    : Verifiable SHA-256 + Ed25519 manifest check required (no unverified auto-exec)");
+    println!("Bundle Verification : Run `sentinel update --verify <bundle> <sha256>` before staging offline updates");
     println!("Release Channel     : https://github.com/syborfcomputer/syborf-sentinel/releases");
-    println!("Status              : Up to date locally; fetch signed rule/engine bundles manually or via air-gapped mirror.");
     0
 }
 
-fn extract_flag_value<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
+pub fn extract_flag_value<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
     let mut i = 0;
     while i + 1 < args.len() {
         if args[i] == flag {
@@ -654,7 +779,7 @@ fn extract_flag_value<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
     None
 }
 
-fn now_secs() -> u64 {
+pub fn now_secs() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())

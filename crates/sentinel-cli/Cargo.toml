@@ -7,6 +7,10 @@ authors.workspace = true
 repository.workspace = true
 description = "Operator and developer CLI for Syborf Sentinel"
 
+[features]
+default = []
+real-enforcement = ["sentinel-containment/real-enforcement"]
+
 [dependencies]
 sentinel-core = { path = "../sentinel-core" }
 sentinel-ipc = { path = "../sentinel-ipc" }

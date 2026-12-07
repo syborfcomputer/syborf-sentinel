@@ -30,6 +30,7 @@ pub enum EnforcementMode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ActionKind {
     QuarantineFile,
+    RestoreFile,
     BlockHash,
     TerminateProcess,
     SuspendProcess,
@@ -78,6 +79,24 @@ impl ContainmentEngine {
         &self.audit_log
     }
 
+    /// Returns `true` if this binary was compiled with the `real-enforcement` feature flag.
+    pub fn is_real_enforcement_compiled() -> bool {
+        cfg!(feature = "real-enforcement")
+    }
+
+    /// Computes the deterministic vault path for a quarantined artifact.
+    pub fn quarantine_dest_path(path: &Path, vault_dir: &Path, sha256_hex: &str) -> PathBuf {
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("unknown");
+        vault_dir.join(format!(
+            "{}_{}.quarantine",
+            &sha256_hex[..sha256_hex.len().min(12)],
+            name
+        ))
+    }
+
     /// Quarantines `path` into `vault_dir` (simulated unless `real-enforcement` + `Enforce`).
     pub fn quarantine_file(
         &mut self,
@@ -86,20 +105,12 @@ impl ContainmentEngine {
         sha256_hex: &str,
         reason: &str,
     ) -> io::Result<ContainmentAction> {
-        let name = path
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("unknown");
-        let dest = vault_dir.join(format!(
-            "{}_{}.quarantine",
-            &sha256_hex[..sha256_hex.len().min(12)],
-            name
-        ));
+        let dest = Self::quarantine_dest_path(path, vault_dir, sha256_hex);
 
         let executed = self.should_enforce();
         if executed {
             fs::create_dir_all(vault_dir)?;
-            fs::rename(path, &dest)?;
+            move_file_safe(path, &dest)?;
         }
 
         let action = ContainmentAction {
@@ -115,6 +126,50 @@ impl ContainmentEngine {
                     "SIMULATED_QUARANTINE"
                 },
                 dest.display()
+            ),
+        };
+        self.audit_log.push(action.clone());
+        Ok(action)
+    }
+
+    /// Restores a quarantined file from `vault_path` back to `original_path`.
+    pub fn restore_file(
+        &mut self,
+        vault_path: &Path,
+        original_path: &Path,
+        reason: &str,
+    ) -> io::Result<ContainmentAction> {
+        if original_path.exists() {
+            return Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                format!(
+                    "refusing to overwrite existing path '{}'",
+                    original_path.display()
+                ),
+            ));
+        }
+
+        let executed = self.should_enforce();
+        if executed {
+            if let Some(parent) = original_path.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            move_file_safe(vault_path, original_path)?;
+        }
+
+        let action = ContainmentAction {
+            timestamp: now_secs(),
+            kind: ActionKind::RestoreFile,
+            executed,
+            target: original_path.display().to_string(),
+            detail: format!(
+                "{} <- {} (reason: {reason})",
+                if executed {
+                    "RESTORED"
+                } else {
+                    "SIMULATED_RESTORE"
+                },
+                vault_path.display()
             ),
         };
         self.audit_log.push(action.clone());
@@ -197,6 +252,17 @@ impl ContainmentEngine {
 
     fn should_enforce(&self) -> bool {
         cfg!(feature = "real-enforcement") && self.mode == EnforcementMode::Enforce
+    }
+}
+
+fn move_file_safe(src: &Path, dst: &Path) -> io::Result<()> {
+    match fs::rename(src, dst) {
+        Ok(()) => Ok(()),
+        Err(_) => {
+            fs::copy(src, dst)?;
+            fs::remove_file(src)?;
+            Ok(())
+        }
     }
 }
 
@@ -320,5 +386,47 @@ mod tests {
 
         assert!(engine.terminate_process(4, "system").is_err());
         assert!(engine.suspend_process(std::process::id(), "self").is_err());
+
+        let sim_restore = engine
+            .restore_file(
+                Path::new("C:\\Vault\\deadbeef_nonexistent.quarantine"),
+                Path::new("C:\\Temp\\nonexistent_restore_target.exe"),
+                "unit-test",
+            )
+            .unwrap();
+        assert!(!sim_restore.executed);
+    }
+
+    #[cfg(feature = "real-enforcement")]
+    #[test]
+    fn real_enforcement_quarantines_and_restores_file() {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let root = std::env::temp_dir().join(format!("sentinel_vault_rt_{nanos}"));
+        let vault = root.join("vault");
+        let sample = root.join("drop.ps1");
+        fs::create_dir_all(&root).unwrap();
+        fs::write(&sample, "Write-Output 'test'").unwrap();
+
+        let mut engine = ContainmentEngine::new(EnforcementMode::Enforce);
+        let q = engine
+            .quarantine_file(&sample, &vault, "abcdef0123456789", "test-enforce")
+            .unwrap();
+        assert!(q.executed);
+        assert!(!sample.exists());
+
+        let q_path = ContainmentEngine::quarantine_dest_path(&sample, &vault, "abcdef0123456789");
+        assert!(q_path.exists());
+
+        let r = engine
+            .restore_file(&q_path, &sample, "false-positive")
+            .unwrap();
+        assert!(r.executed);
+        assert!(sample.exists());
+        assert!(!q_path.exists());
+
+        let _ = fs::remove_dir_all(&root);
     }
 }

@@ -4,7 +4,7 @@
 
 # Syborf Sentinel™ — Deployment Guide
 
-> **Stage Notice:** Current builds (`v0.1.0-prealpha`) are intended for developer evaluation, CLI scanning, and isolated lab testing.
+> **Stage Notice (`v0.1.0-prealpha`):** Syborf Sentinel™ runs today as a **usable User-Mode Endpoint Monitor, File/Script/Archive Scanner, Reversible Quarantine Vault, and Local Web Security Console** alongside existing OS antivirus. Kernel-mode Ring-0 minifilter driver deployment (`driver/sentinel-sensor/`) remains staged separately for WDK-signed environments.
 
 ---
 
@@ -43,7 +43,40 @@ Compiled binaries are placed in `target/release/`:
 
 ---
 
-## 4. Basic Operator Commands
+## 4. Installing & Launching on Windows Endpoints (User-Mode Protection)
+
+### Option A — Build With Live Containment & Install
+
+```powershell
+# Build release binaries with real-enforcement enabled (still defaults to Simulation unless --enforce is passed)
+cargo build --release --package sentinel-cli --features real-enforcement
+cargo build --release --package sentinel-worker
+
+# Install per-user into %LOCALAPPDATA%\Programs\SyborfSentinel (no admin required)
+powershell -ExecutionPolicy Bypass -File .\scripts\install-windows.ps1 -RegisterStartup
+```
+
+### Option B — Launch Local Security Console + Live Monitor Immediately
+
+```powershell
+# Start loopback dashboard (http://127.0.0.1:7845) with live process & Downloads/Temp monitoring
+.\target\release\sentinel-cli.exe dashboard --with-monitor --open
+
+# Or run live background monitoring directly in CLI
+.\target\release\sentinel-cli.exe monitor --enforce
+
+# Manage quarantine vault safely (every move is reversible with SHA-256 verification)
+.\target\release\sentinel-cli.exe quarantine list
+.\target\release\sentinel-cli.exe quarantine restore <id> --enforce
+```
+
+### Option C — Create Portable Client Package
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\package-windows.ps1
+```
+
+## 5. Basic Operator Commands
 
 ```powershell
 # Inspect engine, cache path, and worker isolation status

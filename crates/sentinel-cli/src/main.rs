@@ -1,6 +1,8 @@
 //! Operator and developer CLI for Syborf Sentinel™ (Milestone 1.2).
 
 mod commands;
+mod dashboard;
+mod monitor;
 
 use sentinel_core::broker::WorkerBroker;
 use sentinel_core::cache::CleanFileCache;
@@ -64,6 +66,18 @@ fn main() {
                 process::exit(code);
             }
         }
+        "monitor" => {
+            let code = monitor::run_monitor_cmd(&args[1..]);
+            if code != 0 {
+                process::exit(code);
+            }
+        }
+        "dashboard" => {
+            let code = dashboard::run_dashboard_cmd(&args[1..]);
+            if code != 0 {
+                process::exit(code);
+            }
+        }
         "health" => {
             let code = commands::run_health_cmd();
             if code != 0 {
@@ -71,7 +85,7 @@ fn main() {
             }
         }
         "update" => {
-            let code = commands::run_update_cmd();
+            let code = commands::run_update_cmd(&args[1..]);
             if code != 0 {
                 process::exit(code);
             }
@@ -92,10 +106,12 @@ fn print_usage() {
          \tsentinel scan <path> [--recursive] [--parallel <jobs>] [--json] [--no-cache] [--worker <path>]\n\
          \tsentinel cache <stats|clear> [--json]\n\
          \tsentinel events [check-chain <parent> <child> [cmdline] | history [--limit N] | simulate]\n\
-         \tsentinel quarantine [list [--limit N] | file <path> [--reason R] | block-hash <sha256>]\n\
+         \tsentinel quarantine [list [--limit N] | file <path> [--enforce] [--reason R] | restore <id> [--enforce] | block-hash <sha256>]\n\
          \tsentinel policy [show | validate <file.json> | apply <file.json>]\n\
+         \tsentinel monitor [--watch <dir>] [--enforce] [--interval-ms <ms>] [--cycles <n>]\n\
+         \tsentinel dashboard [--port 7845] [--with-monitor] [--open]\n\
          \tsentinel health\n\
-         \tsentinel update\n\
+         \tsentinel update [--verify <bundle> <sha256>]\n\
          \tsentinel version",
         env!("CARGO_PKG_VERSION")
     );
