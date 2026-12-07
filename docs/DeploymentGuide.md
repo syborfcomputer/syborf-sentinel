@@ -76,6 +76,13 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install-windows.ps1 -Register
 powershell -ExecutionPolicy Bypass -File .\scripts\package-windows.ps1
 ```
 
+### Option D — Windows SmartScreen & Code Signing (Required for Client PCs)
+
+Windows SmartScreen blocks unsigned downloaded `.exe` files (`"Windows protected your PC"`):
+
+* **For public/external client PCs (Production & Beta):** Sign binaries with **Microsoft Trusted Signing** (Azure Artifact Signing) or a trusted **Authenticode / EV Code Signing certificate** (`.\scripts\sign-windows.ps1 -PfxPath <cert.pfx>`), then submit signed binaries via the Microsoft WDSI developer portal if needed.
+* **For internal/lab test VMs:** Use [`sign-windows.ps1`](../scripts/sign-windows.ps1) with `-CreatePilotCert` (`signtool.exe`) and have the lab administrator explicitly import `dist\SyborfSentinelPilot.cer` on test VMs, or build directly from source on the test machine (`cargo build --release`).
+
 ## 5. Basic Operator Commands
 
 ```powershell
