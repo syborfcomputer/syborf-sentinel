@@ -132,11 +132,39 @@ pub fn run_dashboard_cmd(args: &[String]) -> i32 {
     }
 
     let addr = format!("127.0.0.1:{port}");
-    let listener = match TcpListener::bind(&addr) {
-        Ok(l) => l,
+    let explicit_port = extract_flag_value(args, "--port").is_some();
+    let (listener, bound_addr) = match TcpListener::bind(&addr) {
+        Ok(l) => (l, addr.clone()),
         Err(e) => {
-            eprintln!("Failed to bind local dashboard at http://{addr}/: {e}");
-            return 1;
+            if is_sentinel_already_listening(&addr) {
+                let existing_url = format!("http://{addr}/");
+                println!("=== Syborf Sentinel™ Local Endpoint Dashboard ===");
+                println!("Console already running at : {existing_url}");
+                if open_browser {
+                    open_url_in_browser(&existing_url);
+                }
+                return 0;
+            }
+            if !explicit_port {
+                let mut bound = None;
+                for alt in (port + 1)..=(port.saturating_add(10)) {
+                    let candidate = format!("127.0.0.1:{alt}");
+                    if let Ok(l) = TcpListener::bind(&candidate) {
+                        bound = Some((l, candidate));
+                        break;
+                    }
+                }
+                match bound {
+                    Some(pair) => pair,
+                    None => {
+                        eprintln!("Failed to bind local dashboard at http://{addr}/: {e}");
+                        return 1;
+                    }
+                }
+            } else {
+                eprintln!("Failed to bind local dashboard at http://{addr}/: {e}");
+                return 1;
+            }
         }
     };
 
@@ -155,7 +183,7 @@ pub fn run_dashboard_cmd(args: &[String]) -> i32 {
         None
     };
 
-    let url = format!("http://{addr}/");
+    let url = format!("http://{bound_addr}/");
     println!("=== Syborf Sentinel™ Local Endpoint Dashboard ===");
     println!("Listening (loopback only) : {url}");
     if with_monitor {
@@ -170,10 +198,7 @@ pub fn run_dashboard_cmd(args: &[String]) -> i32 {
     }
 
     if open_browser {
-        #[cfg(windows)]
-        {
-            let _ = Command::new("cmd").args(["/C", "start", &url]).spawn();
-        }
+        open_url_in_browser(&url);
     }
 
     let mut handled = 0usize;
@@ -498,6 +523,30 @@ fn serve_local_binary(stream: &mut TcpStream, filename: &str) {
         "{\"error\":\"executable not staged locally; run scripts/build-exe.ps1\"}",
     );
 }
+
+fn is_sentinel_already_listening(addr: &str) -> bool {
+    let Ok(mut stream) = TcpStream::connect(addr) else {
+        return false;
+    };
+    let _ = stream.set_read_timeout(Some(std::time::Duration::from_millis(800)));
+    let req = format!("GET /api/state HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n");
+    if stream.write_all(req.as_bytes()).is_err() {
+        return false;
+    }
+    let mut buf = [0u8; 512];
+    match stream.read(&mut buf) {
+        Ok(n) if n > 0 => String::from_utf8_lossy(&buf[..n]).contains("\"rules_count\""),
+        _ => false,
+    }
+}
+
+#[cfg(windows)]
+fn open_url_in_browser(url: &str) {
+    let _ = Command::new("cmd").args(["/C", "start", "", url]).spawn();
+}
+
+#[cfg(not(windows))]
+fn open_url_in_browser(_url: &str) {}
 
 fn json_esc(s: &str) -> String {
     let mut out = String::with_capacity(s.len());

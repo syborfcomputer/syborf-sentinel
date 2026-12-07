@@ -73,16 +73,40 @@ fn main() {
     if should_launch {
         let exe = install_dir.join("SyborfSentinel.exe");
         if exe.is_file() {
-            let _ = Command::new(&exe).spawn();
+            launch_detached(&exe, install_dir.as_path());
         }
     }
+}
+
+#[cfg(windows)]
+fn launch_detached(exe: &Path, work_dir: &Path) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
+    let _ = Command::new(exe)
+        .current_dir(work_dir)
+        .creation_flags(CREATE_NEW_CONSOLE)
+        .spawn();
+}
+
+#[cfg(not(windows))]
+fn launch_detached(exe: &Path, work_dir: &Path) {
+    let _ = Command::new(exe).current_dir(work_dir).spawn();
 }
 
 pub fn install_payload(install_dir: &Path, files: &[(&str, &[u8])]) -> io::Result<()> {
     fs::create_dir_all(install_dir)?;
     for &(name, bytes) in files {
         let dest = install_dir.join(name);
-        fs::write(&dest, bytes)?;
+        if let Err(err) = fs::write(&dest, bytes) {
+            // If an existing executable is currently running, move it aside to *.old and retry.
+            let old = install_dir.join(format!("{name}.old"));
+            let _ = fs::remove_file(&old);
+            if fs::rename(&dest, &old).is_ok() {
+                fs::write(&dest, bytes)?;
+            } else {
+                return Err(err);
+            }
+        }
         let report = scan_bytes(&dest, bytes);
         println!(
             "  [OK] Installed {:<24} ({:>8} bytes, sha256={}..)",
