@@ -78,7 +78,9 @@ jobs:
         run: |
           cd dist
           for f in *.zip *.tar.gz *.exe; do
-            [ -f "$f" ] && sha256sum "$f" > "${f}.sha256"
+            if [ -f "$f" ]; then
+              sha256sum "$f" > "${f}.sha256"
+            fi
           done
 
       - name: Upload workflow artifacts
