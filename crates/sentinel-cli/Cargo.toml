@@ -8,5 +8,5 @@ repository.workspace = true
 description = "Operator and developer CLI for Syborf Sentinel"
 
 [dependencies]
+sentinel-core = { path = "../sentinel-core" }
 sentinel-ipc = { path = "../sentinel-ipc" }
-sentinel-worker = { path = "../sentinel-worker" }

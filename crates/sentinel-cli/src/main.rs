@@ -1,9 +1,11 @@
-//! Operator and developer CLI for Syborf Sentinel™ (Milestone 1.1).
+//! Operator and developer CLI for Syborf Sentinel™ (Milestone 1.2).
 
-use sentinel_ipc::{ScanResponse, Verdict, MAX_SCAN_PAYLOAD_BYTES};
-use sentinel_worker::scanner;
-use std::fs::{self, File};
-use std::io::Read;
+use sentinel_core::broker::WorkerBroker;
+use sentinel_core::cache::CleanFileCache;
+use sentinel_core::correlator::ProcessCorrelator;
+use sentinel_core::engine::{CoreEngine, ScanOutcome};
+use sentinel_ipc::Verdict;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process;
 
@@ -25,6 +27,18 @@ fn main() {
                 process::exit(code);
             }
         }
+        "cache" => {
+            let code = run_cache(&args[1..]);
+            if code != 0 {
+                process::exit(code);
+            }
+        }
+        "events" => {
+            let code = run_events(&args[1..]);
+            if code != 0 {
+                process::exit(code);
+            }
+        }
         other => {
             eprintln!("Unknown subcommand: {other}");
             print_usage();
@@ -38,28 +52,55 @@ fn print_usage() {
         "Syborf Sentinel™ CLI v{}\n\
          Usage:\n\
          \tsentinel status\n\
-         \tsentinel scan <path> [--recursive] [--json]\n\
+         \tsentinel scan <path> [--recursive] [--json] [--no-cache] [--worker <path>]\n\
+         \tsentinel cache <stats|clear> [--json]\n\
+         \tsentinel events check-chain <parent> <child> [cmdline]\n\
          \tsentinel version",
         env!("CARGO_PKG_VERSION")
     );
 }
 
 fn print_status() {
-    println!("Syborf Sentinel™ — Milestone 1.1 (Static Scanner & IPC Ready)");
+    let cache_path = CleanFileCache::default_path();
+    let cache_entries = CleanFileCache::load_or_create(cache_path.clone())
+        .map(|c| c.stats().entries)
+        .unwrap_or(0);
+    let worker = WorkerBroker::discover_adjacent();
+
+    println!("Syborf Sentinel™ — Milestone 1.2 (Core Cache, Job-Isolated Worker & Correlator)");
     println!("  Kernel Sensor : Not loaded (Phase 1 Milestone 1.3)");
-    println!("  Core Service  : Standalone CLI mode (Milestone 1.2 pending)");
-    println!("  Worker Engine : Static PE/Entropy/Pattern inspector ready");
+    println!(
+        "  Core Cache    : {} ({} entries)",
+        cache_path.display(),
+        cache_entries
+    );
+    match worker {
+        Some(p) => println!("  Worker Broker : Isolated mode ({})", p.display()),
+        None => println!("  Worker Broker : In-process fallback (sentinel-worker not adjacent)"),
+    }
 }
 
 fn run_scan(args: &[String]) -> i32 {
     let mut target: Option<PathBuf> = None;
     let mut recursive = false;
     let mut json_out = false;
+    let mut use_cache = true;
+    let mut explicit_worker: Option<PathBuf> = None;
 
-    for arg in args {
-        match arg.as_str() {
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
             "--recursive" | "-r" => recursive = true,
             "--json" => json_out = true,
+            "--no-cache" => use_cache = false,
+            "--worker" => {
+                i += 1;
+                if i >= args.len() {
+                    eprintln!("--worker requires a path argument");
+                    return 1;
+                }
+                explicit_worker = Some(PathBuf::from(&args[i]));
+            }
             flag if flag.starts_with('-') => {
                 eprintln!("Unknown flag: {flag}");
                 return 1;
@@ -72,10 +113,11 @@ fn run_scan(args: &[String]) -> i32 {
                 target = Some(PathBuf::from(path));
             }
         }
+        i += 1;
     }
 
     let Some(root) = target else {
-        eprintln!("Missing target path. Usage: sentinel scan <path> [--recursive] [--json]");
+        eprintln!("Missing target path. Usage: sentinel scan <path> [--recursive] [--json] [--no-cache]");
         return 1;
     };
 
@@ -85,26 +127,51 @@ fn run_scan(args: &[String]) -> i32 {
         return 1;
     }
 
+    let cache = if use_cache {
+        match CleanFileCache::load_or_create(CleanFileCache::default_path()) {
+            Ok(c) => c,
+            Err(err) => {
+                eprintln!("Warning: could not load clean-file cache ({err}); using memory cache");
+                CleanFileCache::in_memory()
+            }
+        }
+    } else {
+        CleanFileCache::in_memory()
+    };
+
+    let broker = explicit_worker
+        .or_else(WorkerBroker::discover_adjacent)
+        .map(WorkerBroker::new);
+
+    let mut engine = CoreEngine::new(cache, broker);
     let mut flagged = false;
     let mut results = Vec::new();
 
-    for (idx, file_path) in files.iter().enumerate() {
+    for file_path in &files {
         let display = file_path.display().to_string();
-        match read_bounded(file_path, MAX_SCAN_PAYLOAD_BYTES) {
-            Ok(bytes) => {
-                let resp = scanner::analyze_bytes((idx + 1) as u64, &display, &bytes);
-                if matches!(resp.verdict, Verdict::Malicious | Verdict::Suspicious) {
+        match engine.scan_file(file_path, use_cache) {
+            Ok(outcome) => {
+                if matches!(
+                    outcome.response.verdict,
+                    Verdict::Malicious | Verdict::Suspicious
+                ) {
                     flagged = true;
                 }
                 if json_out {
-                    results.push(response_to_json(&display, &resp));
+                    results.push(outcome_to_json(&display, &outcome));
                 } else {
-                    print_text_result(&display, &resp);
+                    print_text_result(&display, &outcome);
                 }
             }
             Err(err) => {
                 eprintln!("[SKIP] {display}: {err}");
             }
+        }
+    }
+
+    if use_cache {
+        if let Err(err) = engine.flush_cache() {
+            eprintln!("Warning: failed to save clean-file cache: {err}");
         }
     }
 
@@ -117,6 +184,87 @@ fn run_scan(args: &[String]) -> i32 {
     } else {
         0
     }
+}
+
+fn run_cache(args: &[String]) -> i32 {
+    if args.is_empty() {
+        eprintln!("Usage: sentinel cache <stats|clear> [--json]");
+        return 1;
+    }
+    let json_out = args.iter().any(|a| a == "--json");
+    let path = CleanFileCache::default_path();
+
+    match args[0].as_str() {
+        "stats" => match CleanFileCache::load_or_create(path.clone()) {
+            Ok(cache) => {
+                let stats = cache.stats();
+                if json_out {
+                    println!(
+                        "{{\"path\":\"{}\",\"entries\":{}}}",
+                        json_escape(&path.display().to_string()),
+                        stats.entries
+                    );
+                } else {
+                    println!("Clean-file cache: {}", path.display());
+                    println!("  Entries: {}", stats.entries);
+                }
+                0
+            }
+            Err(err) => {
+                eprintln!("Failed to read cache: {err}");
+                1
+            }
+        },
+        "clear" => match CleanFileCache::load_or_create(path.clone()).and_then(|mut c| c.clear()) {
+            Ok(()) => {
+                if json_out {
+                    println!("{{\"cleared\":true}}");
+                } else {
+                    println!("Cleared clean-file cache at {}", path.display());
+                }
+                0
+            }
+            Err(err) => {
+                eprintln!("Failed to clear cache: {err}");
+                1
+            }
+        },
+        other => {
+            eprintln!("Unknown cache subcommand: {other}");
+            1
+        }
+    }
+}
+
+fn run_events(args: &[String]) -> i32 {
+    if args.len() < 3 || args[0] != "check-chain" {
+        eprintln!("Usage: sentinel events check-chain <parent> <child> [cmdline]");
+        return 1;
+    }
+    let parent = &args[1];
+    let child = &args[2];
+    let cmdline = if args.len() > 3 {
+        args[3..].join(" ")
+    } else {
+        String::new()
+    };
+
+    let alerts = ProcessCorrelator::evaluate_pair(parent, child, &cmdline);
+    if alerts.is_empty() {
+        println!("[CLEAN] No suspicious parent-child/LOLBin behavior detected.");
+        return 0;
+    }
+
+    for alert in &alerts {
+        println!(
+            "[ALERT] {} (severity={}) chain={} — {}",
+            alert.rule_id,
+            alert.severity,
+            alert.chain.join(" -> "),
+            alert.detail
+        );
+    }
+    2
 }
 
 fn collect_files(path: &Path, recursive: bool, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
@@ -143,27 +291,22 @@ fn collect_files(path: &Path, recursive: bool, out: &mut Vec<PathBuf>) -> std::i
     Ok(())
 }
 
-fn read_bounded(path: &Path, max_bytes: usize) -> std::io::Result<Vec<u8>> {
-    let meta = fs::metadata(path)?;
-    if meta.len() as usize > max_bytes {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            format!("file exceeds {max_bytes} byte scan limit"),
-        ));
-    }
-    let mut f = File::open(path)?;
-    let mut buf = Vec::with_capacity(meta.len() as usize);
-    f.read_to_end(&mut buf)?;
-    Ok(buf)
-}
-
-fn print_text_result(path: &str, resp: &ScanResponse) {
+fn print_text_result(path: &str, outcome: &ScanOutcome) {
+    let resp = &outcome.response;
+    let source = if outcome.cache_hit {
+        "cache"
+    } else if outcome.isolated_worker {
+        "worker-job"
+    } else {
+        "in-proc"
+    };
     println!(
-        "[{}] score={}/100 entropy={:.2} pe={} sha256={} path={}",
+        "[{}] score={}/100 entropy={:.2} pe={} via={} sha256={} path={}",
         resp.verdict.as_str(),
         resp.risk_score,
         resp.entropy,
         resp.is_pe,
+        source,
         &resp.sha256_hex[..16],
         path
     );
@@ -175,7 +318,8 @@ fn print_text_result(path: &str, resp: &ScanResponse) {
     }
 }
 
-fn response_to_json(path: &str, resp: &ScanResponse) -> String {
+fn outcome_to_json(path: &str, outcome: &ScanOutcome) -> String {
+    let resp = &outcome.response;
     let findings_json: Vec<String> = resp
         .findings
         .iter()
@@ -190,11 +334,13 @@ fn response_to_json(path: &str, resp: &ScanResponse) -> String {
         .collect();
 
     format!(
-        "{{\"path\":\"{}\",\"verdict\":\"{}\",\"risk_score\":{},\"is_pe\":{},\"entropy\":{:.4},\"sha256\":\"{}\",\"findings\":[{}]}}",
+        "{{\"path\":\"{}\",\"verdict\":\"{}\",\"risk_score\":{},\"is_pe\":{},\"cache_hit\":{},\"isolated_worker\":{},\"entropy\":{:.4},\"sha256\":\"{}\",\"findings\":[{}]}}",
         json_escape(path),
         resp.verdict.as_str(),
         resp.risk_score,
         resp.is_pe,
+        outcome.cache_hit,
+        outcome.isolated_worker,
         resp.entropy,
         resp.sha256_hex,
         findings_json.join(",")
