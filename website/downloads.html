@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Downloads — Syborf Sentinel™</title>
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="index.html"><img src="assets/img/logo.png" alt="Logo"><span>Syborf Sentinel™</span></a>
+      <button id="menu-toggle" class="menu-btn">Menu</button>
+      <nav id="nav-links" class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="features.html">Features</a>
+        <a href="roadmap.html">Roadmap</a>
+        <a href="docs.html">Documentation</a>
+        <a class="active" href="downloads.html">Downloads</a>
+        <a href="community.html">Community</a>
+        <a href="whitepaper.html">Security Whitepaper</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section style="border-top:none;">
+      <div class="container">
+        <h1 class="section-title">Downloads &amp; Source Builds</h1>
+        <p class="section-sub">Automated cross-platform builds (Windows, Linux, macOS) are packaged via GitHub Actions with SHA-256 checksums.</p>
+
+        <div class="grid-3">
+          <div class="card">
+            <span class="tag">Windows x86_64</span>
+            <h3>Windows Bundle</h3>
+            <p>Includes <code>sentinel-cli.exe</code> and <code>sentinel-worker.exe</code> with Job-Object &amp; ACG mitigations.</p>
+            <p style="margin-top:14px;"><a class="btn btn-primary" href="https://github.com/syborfcomputer/syborf-sentinel/releases">GitHub Releases</a></p>
+          </div>
+          <div class="card">
+            <span class="tag">Linux x86_64</span>
+            <h3>Linux Tarball</h3>
+            <p>Includes <code>sentinel-cli</code> and <code>sentinel-worker</code> static analyzer binaries.</p>
+            <p style="margin-top:14px;"><a class="btn btn-secondary" href="https://github.com/syborfcomputer/syborf-sentinel/releases">GitHub Releases</a></p>
+          </div>
+          <div class="card">
+            <span class="tag">macOS Universal / ARM64</span>
+            <h3>macOS Tarball</h3>
+            <p>Built for both Apple Silicon (<code>aarch64-apple-darwin</code>) and Intel (<code>x86_64-apple-darwin</code>).</p>
+            <p style="margin-top:14px;"><a class="btn btn-secondary" href="https://github.com/syborfcomputer/syborf-sentinel/releases">GitHub Releases</a></p>
+          </div>
+        </div>
+
+        <h2 class="section-title" style="margin-top:44px;">Build Directly from Source</h2>
+        <pre><code>git clone https://github.com/syborfcomputer/syborf-sentinel.git
+cd syborf-sentinel
+cargo test --workspace
+cargo build --release --workspace
+.\target\release\sentinel-cli.exe status</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <div>&copy; 2026 Syborf Computer · Festus Wemwen Isibor</div>
+      <div><a href="https://github.com/syborfcomputer/syborf-sentinel/blob/main/CHANGELOG.md">CHANGELOG.md</a></div>
+    </div>
+  </footer>
+  <script src="assets/app.js"></script>
+</body>
+</html>

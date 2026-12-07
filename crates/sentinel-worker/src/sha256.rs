@@ -31,12 +31,11 @@ pub fn digest(data: &[u8]) -> [u8; 32] {
     let mut state = H0;
     let bit_len = (data.len() as u64).wrapping_mul(8);
 
-    let mut chunks = data.chunks_exact(64);
-    for block in &mut chunks {
+    let (blocks, rem) = data.as_chunks::<64>();
+    for block in blocks {
         compress(&mut state, block);
     }
 
-    let rem = chunks.remainder();
     let mut tail = [0u8; 128];
     tail[..rem.len()].copy_from_slice(rem);
     tail[rem.len()] = 0x80;

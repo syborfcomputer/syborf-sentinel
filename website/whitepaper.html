@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Security Whitepaper — Syborf Sentinel™</title>
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="index.html"><img src="assets/img/logo.png" alt="Logo"><span>Syborf Sentinel™</span></a>
+      <button id="menu-toggle" class="menu-btn">Menu</button>
+      <nav id="nav-links" class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="features.html">Features</a>
+        <a href="roadmap.html">Roadmap</a>
+        <a href="docs.html">Documentation</a>
+        <a href="downloads.html">Downloads</a>
+        <a href="community.html">Community</a>
+        <a class="active" href="whitepaper.html">Security Whitepaper</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section style="border-top:none;">
+      <div class="container">
+        <span class="hero-badge">For Security Researchers &amp; Auditors</span>
+        <h1 class="section-title">Syborf Sentinel™ Security Whitepaper</h1>
+        <p class="section-sub">By Festus Wemwen Isibor (Founder &amp; Chief Architect, Syborf Computer). Why endpoint security must minimize Ring 0 attack surface and enforce memory-safe, offline-first containment.</p>
+
+        <div class="grid-2">
+          <div class="card"><h3>1. Transparency &amp; Open Architecture</h3><p>Every local crate (<code>sentinel-ipc</code>, <code>sentinel-worker</code>, <code>sentinel-core</code>, <code>sentinel-cli</code>) and the WDK kernel sensor source are licensed under Apache-2.0 for public line-by-line review.</p></div>
+          <div class="card"><h3>2. Verifiable Privilege Boundaries</h3><p>Zero file formats are parsed in Ring 0. Untrusted inputs execute in a pure-Rust worker constrained by Job Object memory/process caps and <code>SetProcessMitigationPolicy</code> (ACG, strict handles, child-process block).</p></div>
+          <div class="card"><h3>3. Privacy-First &amp; Offline-First</h3><p>Core detection, heuristics, and NTFS clean-file caching operate completely offline. Cloud intelligence will remain strictly opt-in and locally auditable.</p></div>
+          <div class="card"><h3>4. Reproducible Benchmark Commitment</h3><p>Every major milestone publishes reproducible ATT&amp;CK, evasion, false-positive, and resource-overhead results via <code>bench/</code>.</p></div>
+        </div>
+
+        <h2 class="section-title" style="margin-top:44px;">Coordinated Vulnerability Disclosure &amp; Safe Harbor</h2>
+        <p class="section-sub">We welcome good-faith research into driver IOCTLs, IPC decoders, parser bounds, and behavioral bypasses.</p>
+        <div class="cta-row" style="justify-content:flex-start;">
+          <a class="btn btn-primary" href="https://github.com/syborfcomputer/syborf-sentinel/security/advisories/new">Submit Private Advisory</a>
+          <a class="btn btn-secondary" href="mailto:syborf.security@gmail.com">syborf.security@gmail.com</a>
+          <a class="btn btn-secondary" href="https://github.com/syborfcomputer/syborf-sentinel/blob/main/SECURITY.md">Full SECURITY.md</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <div>&copy; 2026 Syborf Computer · Festus Wemwen Isibor</div>
+      <div><a href="https://github.com/syborfcomputer/syborf-sentinel/blob/main/docs/ThreatModel.md">Threat Model</a></div>
+    </div>
+  </footer>
+  <script src="assets/app.js"></script>
+</body>
+</html>

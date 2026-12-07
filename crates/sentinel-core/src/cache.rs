@@ -376,7 +376,7 @@ fn win_query_identity(path: &Path) -> io::Result<(u64, u128, i64)> {
     };
     let handle = if raw_handle == INVALID_HANDLE {
         let f = File::open(path)?;
-        let h = f.as_raw_handle() as *mut core::ffi::c_void;
+        let h = f.as_raw_handle();
         let res = query_handle_info(h);
         drop(f);
         return res;
@@ -493,10 +493,8 @@ mod tests {
 
     #[test]
     fn disk_persistence_roundtrip() {
-        let tmp = std::env::temp_dir().join(format!(
-            "sentinel_cache_test_{}.tsv",
-            std::process::id()
-        ));
+        let tmp =
+            std::env::temp_dir().join(format!("sentinel_cache_test_{}.tsv", std::process::id()));
         let _ = fs::remove_file(&tmp);
 
         let id = FileIdentity {

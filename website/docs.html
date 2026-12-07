@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Documentation — Syborf Sentinel™</title>
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="index.html"><img src="assets/img/logo.png" alt="Logo"><span>Syborf Sentinel™</span></a>
+      <button id="menu-toggle" class="menu-btn">Menu</button>
+      <nav id="nav-links" class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="features.html">Features</a>
+        <a href="roadmap.html">Roadmap</a>
+        <a class="active" href="docs.html">Documentation</a>
+        <a href="downloads.html">Downloads</a>
+        <a href="community.html">Community</a>
+        <a href="whitepaper.html">Security Whitepaper</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section style="border-top:none;">
+      <div class="container">
+        <h1 class="section-title">Documentation Hub</h1>
+        <p class="section-sub">Complete architectural, security, deployment, and contributor documentation maintained in the repository.</p>
+        <div class="grid-3">
+          <div class="card"><h3>Architecture</h3><p>Ring 0 / Ring 3 privilege separation, crate design, and clean-file caching.</p><p style="margin-top:12px;"><a href="https://github.com/syborfcomputer/syborf-sentinel/blob/main/docs/Architecture.md">Read docs/Architecture.md &rarr;</a></p></div>
+          <div class="card"><h3>Threat Model</h3><p>Protected assets, adversary boundaries, coverage matrix, and explicit non-goals.</p><p style="margin-top:12px;"><a href="https://github.com/syborfcomputer/syborf-sentinel/blob/main/docs/ThreatModel.md">Read docs/ThreatModel.md &rarr;</a></p></div>
+          <div class="card"><h3>Security Principles</h3><p>Six non-negotiable engineering invariants governing every PR and release.</p><p style="margin-top:12px;"><a href="https://github.com/syborfcomputer/syborf-sentinel/blob/main/docs/SecurityPrinciples.md">Read docs/SecurityPrinciples.md &rarr;</a></p></div>
+          <div class="card"><h3>Deployment Guide</h3><p>Checksum verification, building from source, CLI usage, and VM driver notes.</p><p style="margin-top:12px;"><a href="https://github.com/syborfcomputer/syborf-sentinel/blob/main/docs/DeploymentGuide.md">Read docs/DeploymentGuide.md &rarr;</a></p></div>
+          <div class="card"><h3>Developer Guide</h3><p>Prerequisites, workspace layout, fmt/clippy/test commands, and contributor rules.</p><p style="margin-top:12px;"><a href="https://github.com/syborfcomputer/syborf-sentinel/blob/main/docs/DeveloperGuide.md">Read docs/DeveloperGuide.md &rarr;</a></p></div>
+          <div class="card"><h3>Benchmark Methodology</h3><p>Reproducible ATT&amp;CK emulation, clean-corpus FP checks, and performance gates.</p><p style="margin-top:12px;"><a href="https://github.com/syborfcomputer/syborf-sentinel/blob/main/docs/BenchmarkMethodology.md">Read docs/BenchmarkMethodology.md &rarr;</a></p></div>
+          <div class="card"><h3>Phase 1 Windows Spec</h3><p>Detailed Windows Minifilter, AppContainer, USN cache, and exit-gate specification.</p><p style="margin-top:12px;"><a href="https://github.com/syborfcomputer/syborf-sentinel/blob/main/docs/PHASE1_SPEC.md">Read docs/PHASE1_SPEC.md &rarr;</a></p></div>
+          <div class="card"><h3>Public Blueprint</h3><p>High-level vision, open-core licensing, and RFC discussion topics.</p><p style="margin-top:12px;"><a href="https://github.com/syborfcomputer/syborf-sentinel/blob/main/BLUEPRINT.md">Read BLUEPRINT.md &rarr;</a></p></div>
+          <div class="card"><h3>Governance &amp; Security Policy</h3><p>Maintainer roles, Coordinated Vulnerability Disclosure, and Safe Harbor.</p><p style="margin-top:12px;"><a href="https://github.com/syborfcomputer/syborf-sentinel/blob/main/GOVERNANCE.md">GOVERNANCE.md</a> · <a href="https://github.com/syborfcomputer/syborf-sentinel/blob/main/SECURITY.md">SECURITY.md</a></p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <div>&copy; 2026 Syborf Computer · Festus Wemwen Isibor</div>
+      <div><a href="https://github.com/syborfcomputer/syborf-sentinel">GitHub</a></div>
+    </div>
+  </footer>
+  <script src="assets/app.js"></script>
+</body>
+</html>

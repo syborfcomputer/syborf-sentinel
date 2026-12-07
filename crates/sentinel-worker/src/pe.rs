@@ -41,8 +41,7 @@ pub struct PeSection {
 impl PeSection {
     /// Returns true if the section is both writable and executable (RWX).
     pub fn is_rwx(&self) -> bool {
-        (self.characteristics & SCN_MEM_EXECUTE) != 0
-            && (self.characteristics & SCN_MEM_WRITE) != 0
+        (self.characteristics & SCN_MEM_EXECUTE) != 0 && (self.characteristics & SCN_MEM_WRITE) != 0
     }
 }
 

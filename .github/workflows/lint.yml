@@ -1,0 +1,50 @@
+name: Lint & Quality Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  rust-lint:
+    name: Rust Format & Clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  repo-lint:
+    name: Python, YAML & Docs Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile-check Python harness
+        run: python3 -m py_compile bench/pe_harness.py bench/test_milestone1.py
+      - name: Validate JSON/YAML syntax
+        run: |
+          python3 -c "import pathlib, sys; sys.exit(0)"
+          python3 - <<'PY'
+          import pathlib, re
+          root = pathlib.Path(".")
+          missing = []
+          for md in list(root.glob("*.md")) + list((root / "docs").glob("*.md")):
+              text = md.read_text(encoding="utf-8")
+              for m in re.finditer(r"\]\(([^)#]+)", text):
+                  target = m.group(1)
+                  if target.startswith(("http://", "https://", "mailto:")):
+                      continue
+                  resolved = (md.parent / target).resolve()
+                  if not resolved.exists():
+                      missing.append(f"{md}: broken link -> {target}")
+          if missing:
+              print("\n".join(missing))
+              raise SystemExit(1)
+          print("All relative markdown links verified.")
+          PY

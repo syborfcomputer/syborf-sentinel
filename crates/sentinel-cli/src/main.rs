@@ -117,7 +117,9 @@ fn run_scan(args: &[String]) -> i32 {
     }
 
     let Some(root) = target else {
-        eprintln!("Missing target path. Usage: sentinel scan <path> [--recursive] [--json] [--no-cache]");
+        eprintln!(
+            "Missing target path. Usage: sentinel scan <path> [--recursive] [--json] [--no-cache]"
+        );
         return 1;
     };
 
@@ -343,7 +345,13 @@ fn outcome_to_json(path: &str, outcome: &ScanOutcome) -> String {
 
     let (acg, child_blocked, appcontainer) = outcome
         .sandbox_profile
-        .map(|p| (p.acg_and_mitigations, p.child_process_blocked, p.appcontainer))
+        .map(|p| {
+            (
+                p.acg_and_mitigations,
+                p.child_process_blocked,
+                p.appcontainer,
+            )
+        })
         .unwrap_or((false, false, false));
 
     format!(

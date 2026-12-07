@@ -1,3 +1,7 @@
+> **Docs Navigation:** [Architecture](Architecture.md) | [Threat Model](ThreatModel.md) | [Security Principles](SecurityPrinciples.md) | [Deployment Guide](DeploymentGuide.md) | [Developer Guide](DeveloperGuide.md) | [Benchmark Methodology](BenchmarkMethodology.md) | [Phase 1 Spec](PHASE1_SPEC.md)
+
+---
+
 # Syborf Sentinel™ — Phase 1 Technical Specification (Windows)
 
 **Milestone:** Phase 1 — Foundation, Open Telemetry & Sandboxed Scanner  

@@ -84,10 +84,7 @@ impl ProcessCorrelator {
         let ppid = node.ppid;
         let child_name = basename_lower(&node.image_name);
         let cmd_lower = node.command_line.to_ascii_lowercase();
-        let parent_name = self
-            .nodes
-            .get(&ppid)
-            .map(|p| basename_lower(&p.image_name));
+        let parent_name = self.nodes.get(&ppid).map(|p| basename_lower(&p.image_name));
 
         let mut alerts = Vec::new();
         let chain = self.build_chain(ppid, &node.image_name);
@@ -165,10 +162,7 @@ impl ProcessCorrelator {
 }
 
 fn basename_display(path: &str) -> String {
-    path.rsplit(['\\', '/'])
-        .next()
-        .unwrap_or(path)
-        .to_owned()
+    path.rsplit(['\\', '/']).next().unwrap_or(path).to_owned()
 }
 
 fn basename_lower(path: &str) -> String {

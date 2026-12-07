@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Syborf Sentinel™ — Open-Core Antivirus &amp; Endpoint Security Platform</title>
+  <meta name="description" content="Syborf Sentinel™ by Syborf Computer (founded by Festus Wemwen Isibor): containment-first, offline-first endpoint security built in Rust with minimal Ring 0 and sandboxed analysis.">
+  <meta property="og:title" content="Syborf Sentinel™ — Endpoint Security Platform">
+  <meta property="og:description" content="Minimal kernel, sandboxed parsers, offline-first privacy, and verifiable benchmarks.">
+  <meta property="og:image" content="assets/img/social-preview.png">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="index.html">
+        <img src="assets/img/logo.png" alt="Syborf Sentinel Logo">
+        <span>Syborf Sentinel™</span>
+      </a>
+      <button id="menu-toggle" class="menu-btn" aria-label="Toggle Menu">Menu</button>
+      <nav id="nav-links" class="nav-links">
+        <a class="active" href="index.html">Home</a>
+        <a href="features.html">Features</a>
+        <a href="roadmap.html">Roadmap</a>
+        <a href="docs.html">Documentation</a>
+        <a href="downloads.html">Downloads</a>
+        <a href="community.html">Community</a>
+        <a href="whitepaper.html">Security Whitepaper</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" style="border-top:none;">
+      <div class="container">
+        <span class="hero-badge">v0.1.0-prealpha · Open-Core · Apache-2.0</span>
+        <h1>Containment-First Endpoint Security Without the Bloat</h1>
+        <p class="lead">
+          <strong>Syborf Sentinel™</strong> (<em>by Syborf Computer, founded by Festus Wemwen Isibor</em>) combines a minimal kernel boundary, sandboxed Rust file parsers, NTFS clean-file caching, and offline-first privacy.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="downloads.html">Get Pre-Alpha &amp; Build</a>
+          <a class="btn btn-secondary" href="whitepaper.html">Read Security Whitepaper</a>
+          <a class="btn btn-secondary" href="https://github.com/syborfcomputer/syborf-sentinel">View on GitHub</a>
+        </div>
+        <img class="hero-banner" src="assets/img/banner.png" alt="Syborf Sentinel Banner">
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <h2 class="section-title">Why Syborf Sentinel™?</h2>
+        <p class="section-sub">Engineered to eliminate the architectural trade-offs of legacy antivirus suites.</p>
+        <div class="grid-3">
+          <div class="card">
+            <span class="tag">Architecture</span>
+            <h3>Minimal Kernel, Sandboxed Workers</h3>
+            <p>Ring 0 only observes OS telemetry and enforces verdicts. All PE/script parsing runs in Rust inside a 256 MiB Job Object with ACG, strict handles, and child-process blocking.</p>
+          </div>
+          <div class="card">
+            <span class="tag">Performance</span>
+            <h3>Developer-Speed Clean Cache</h3>
+            <p>NTFS <code>FileIdInfo</code> and USN Journal identity caching skips unmodified verified clean files—targeting &lt; 1% idle CPU and &lt; 3% compile overhead.</p>
+          </div>
+          <div class="card">
+            <span class="tag">Privacy &amp; Trust</span>
+            <h3>100% Offline-First Core</h3>
+            <p>Zero silent telemetry, zero upsell nagware, and full local inspection. Every detection explains the exact rule, severity score, and process chain.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <h2 class="section-title">Visual Roadmap</h2>
+        <p class="section-sub">A transparent four-phase path from Foundation to Certification.</p>
+        <div class="grid-2">
+          <div class="phase">
+            <span class="tag">Phase 1 · v0.1.0-prealpha (Active)</span>
+            <h3>Foundation &amp; Open Telemetry</h3>
+            <p>Pure-Rust <code>sentinel-ipc</code>, mitigated <code>sentinel-worker</code>, <code>sentinel-core</code> clean-file cache + Job broker + LOLBin correlator, <code>sentinel-cli</code>, and observe-only WDK Minifilter scaffold.</p>
+          </div>
+          <div class="phase future">
+            <span class="tag">Phase 2 · v0.2.0-alpha</span>
+            <h3>Behavior Protection &amp; Rollback</h3>
+            <p>Live kernel/ETW telemetry ingestion, inline LOLBin &amp; AMSI script containment, copy-on-write ransomware recovery vault, and desktop UI.</p>
+          </div>
+          <div class="phase future">
+            <span class="tag">Phase 3 · v0.5.0-beta</span>
+            <h3>Cross-Platform Security Engine</h3>
+            <p>Windows ELAM/PPL + BYOVD driver blocklists, Linux (<code>eBPF</code>/<code>LSM</code>) and macOS (<code>ESF</code>) agents, progressive ring updates, and third-party audits.</p>
+          </div>
+          <div class="phase future">
+            <span class="tag">Phase 4 · v1.0.0-stable</span>
+            <h3>Enterprise Ecosystem &amp; Certification</h3>
+            <p>Centralized enterprise fleet console, optional privacy-preserving threat intelligence, and independent lab certifications (VB100, AV-Comparatives, AV-TEST).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <h2 class="section-title">Editions &amp; Open-Core Readiness</h2>
+        <p class="section-sub">Community Edition stays free, auditable, and unrestricted under Apache-2.0.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Capability</th><th>Community (Apache 2.0)</th><th>Professional (Planned)</th><th>Enterprise (Planned)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Local Core, Sandboxed Worker &amp; CLI</td><td>Included</td><td>Included</td><td>Included</td></tr>
+              <tr><td>NTFS Clean Cache &amp; LOLBin Correlator</td><td>Included</td><td>Included</td><td>Included</td></tr>
+              <tr><td>Offline-First Operation</td><td>Included</td><td>Included</td><td>Included</td></tr>
+              <tr><td>Curated Cloud Threat Intel &amp; Priority Support</td><td>Community</td><td>Included</td><td>SLA 24/7</td></tr>
+              <tr><td>Fleet Console, RBAC &amp; SIEM Export</td><td>—</td><td>—</td><td>Included</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <div>&copy; 2026 <strong>Syborf Computer</strong> · Founded &amp; Architected by <strong>Festus Wemwen Isibor</strong></div>
+      <div>
+        <a href="https://github.com/syborfcomputer/syborf-sentinel">GitHub</a> ·
+        <a href="https://github.com/syborfcomputer/syborf-sentinel/discussions">Discussions</a> ·
+        <a href="https://github.com/syborfcomputer/syborf-sentinel/blob/main/SECURITY.md">Security Policy</a> ·
+        <a href="https://github.com/syborfcomputer/syborf-sentinel/blob/main/LICENSE">Apache-2.0</a>
+      </div>
+    </div>
+  </footer>
+  <script src="assets/app.js"></script>
+</body>
+</html>

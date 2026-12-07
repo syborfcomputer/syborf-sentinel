@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Report a Security Vulnerability (Private)
+    url: https://github.com/syborfcomputer/syborf-sentinel/security/advisories/new
+    about: Please DO NOT report security flaws, driver CVEs, or bypass PoCs in public issues. Use Private Security Advisories or email syborf.security@gmail.com.
+  - name: 💬 Community Discussions & RFCs
+    url: https://github.com/syborfcomputer/syborf-sentinel/discussions
+    about: Ask developer questions, share ideas, or give feedback on the public blueprint and roadmap.

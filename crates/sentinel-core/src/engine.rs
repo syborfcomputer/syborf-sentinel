@@ -124,10 +124,8 @@ mod tests {
 
     #[test]
     fn second_scan_hits_clean_cache() {
-        let tmp = std::env::temp_dir().join(format!(
-            "sentinel_engine_test_{}.txt",
-            std::process::id()
-        ));
+        let tmp =
+            std::env::temp_dir().join(format!("sentinel_engine_test_{}.txt", std::process::id()));
         {
             let mut f = File::create(&tmp).unwrap();
             f.write_all(b"harmless developer build artifact").unwrap();

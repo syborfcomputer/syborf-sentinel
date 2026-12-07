@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Features &amp; Interface — Syborf Sentinel™</title>
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="index.html"><img src="assets/img/logo.png" alt="Logo"><span>Syborf Sentinel™</span></a>
+      <button id="menu-toggle" class="menu-btn">Menu</button>
+      <nav id="nav-links" class="nav-links">
+        <a href="index.html">Home</a>
+        <a class="active" href="features.html">Features</a>
+        <a href="roadmap.html">Roadmap</a>
+        <a href="docs.html">Documentation</a>
+        <a href="downloads.html">Downloads</a>
+        <a href="community.html">Community</a>
+        <a href="whitepaper.html">Security Whitepaper</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section style="border-top:none;">
+      <div class="container">
+        <h1 class="section-title">Platform Capabilities &amp; UI Concepts</h1>
+        <p class="section-sub">Built for clarity, low system overhead, and verifiable containment.</p>
+        <div class="grid-3">
+          <div class="card"><h3>Sandboxed PE &amp; Entropy Engine</h3><p>Detects high-entropy RWX sections, missing ASLR/DEP flags, packer section names, and malformed headers in pure Rust.</p></div>
+          <div class="card"><h3>Exploit-Mitigated Worker</h3><p>Enforces ACG, strict handle checks, extension-point disable, NoRemote/PreferSystem32, child-process blocks, and 256 MiB Job caps.</p></div>
+          <div class="card"><h3>Process-Tree LOLBin Correlator</h3><p>Flags high-risk parent-child execution chains such as Office/browsers spawning encoded PowerShell or script hosts.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <h2 class="section-title">Console &amp; Engine Preview Gallery</h2>
+        <p class="section-sub">Concept views illustrating the desktop and telemetry panels across Phases 1–2.</p>
+        <div class="grid-2">
+          <div class="card shot"><h3>Main Dashboard</h3><p>Endpoint status, worker mitigations, and clean-cache hit rates.</p><img src="assets/img/main-dashboard.png" alt="Main Dashboard"></div>
+          <div class="card shot"><h3>Threat Detection</h3><p>PE anomaly scoring and LOLBin parent-child chain alerts.</p><img src="assets/img/threat-detection.png" alt="Threat Detection"></div>
+          <div class="card shot"><h3>Malware Quarantine</h3><p>Isolated local vault with one-click restore or purge.</p><img src="assets/img/malware-quarantine.png" alt="Malware Quarantine"></div>
+          <div class="card shot"><h3>System Health Monitor</h3><p>Idle CPU (&lt;1%), agent RAM, and warm-cache I/O speed.</p><img src="assets/img/system-health.png" alt="System Health Monitor"></div>
+          <div class="card shot"><h3>Security Events</h3><p>Correlated kernel &amp; process telemetry stream.</p><img src="assets/img/security-events.png" alt="Security Events"></div>
+          <div class="card shot"><h3>Settings Panel</h3><p>Smart Behavioral vs. Strict Mode and offline privacy switches.</p><img src="assets/img/settings-panel.png" alt="Settings Panel"></div>
+          <div class="card shot"><h3>Update Manager</h3><p>Cryptographically signed progressive ring updates &amp; A/B rollback.</p><img src="assets/img/update-manager.png" alt="Update Manager"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <div>&copy; 2026 Syborf Computer · Festus Wemwen Isibor</div>
+      <div><a href="https://github.com/syborfcomputer/syborf-sentinel">GitHub</a> · <a href="whitepaper.html">Security Whitepaper</a></div>
+    </div>
+  </footer>
+  <script src="assets/app.js"></script>
+</body>
+</html>

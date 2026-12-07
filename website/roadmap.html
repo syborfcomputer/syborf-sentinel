@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Roadmap — Syborf Sentinel™</title>
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="index.html"><img src="assets/img/logo.png" alt="Logo"><span>Syborf Sentinel™</span></a>
+      <button id="menu-toggle" class="menu-btn">Menu</button>
+      <nav id="nav-links" class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="features.html">Features</a>
+        <a class="active" href="roadmap.html">Roadmap</a>
+        <a href="docs.html">Documentation</a>
+        <a href="downloads.html">Downloads</a>
+        <a href="community.html">Community</a>
+        <a href="whitepaper.html">Security Whitepaper</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section style="border-top:none;">
+      <div class="container">
+        <h1 class="section-title">Development Roadmap &amp; Release Milestones</h1>
+        <p class="section-sub">Every milestone maps directly to verifiable engineering exit gates.</p>
+
+        <div class="phase">
+          <span class="tag">Phase 1 · v0.1.0-prealpha</span>
+          <h3>Foundation &amp; Open Telemetry</h3>
+          <p>Pure-Rust IPC framing (<code>sentinel-ipc</code>), exploit-mitigated static PE/entropy worker (<code>sentinel-worker</code>), NTFS <code>FileIdInfo</code>/USN clean cache + Job broker + LOLBin correlator (<code>sentinel-core</code>), <code>sentinel-cli</code>, minimal C/WDK Minifilter scaffold (<code>driver/sentinel-sensor</code>), and <code>bench/</code> harness.</p>
+        </div>
+        <div class="phase future">
+          <span class="tag">Phase 2 · v0.2.0-alpha</span>
+          <h3>Behavior Protection &amp; Anti-Ransomware Rollback</h3>
+          <p>Live kernel-to-core event streaming, inline LOLBin and AMSI containment, copy-on-write snapshot vault for instant ransomware file recovery, and desktop UI.</p>
+        </div>
+        <div class="phase future">
+          <span class="tag">Phase 3 · v0.5.0-beta</span>
+          <h3>Cross-Platform Security Engine</h3>
+          <p>Windows ELAM + Protected Process Light (PPL), BYOVD vulnerable driver blocking, Linux (<code>eBPF</code>/<code>LSM</code>) and macOS (<code>ESF</code>) telemetry engines, staged ring updates, and third-party security audits.</p>
+        </div>
+        <div class="phase future">
+          <span class="tag">Phase 4 · v1.0.0-stable</span>
+          <h3>Enterprise Ecosystem &amp; Certification</h3>
+          <p>Centralized fleet console, opt-in privacy-respecting cloud reputation network, and independent lab submissions (VB100, AV-Comparatives, AV-TEST).</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <div>&copy; 2026 Syborf Computer · Festus Wemwen Isibor</div>
+      <div><a href="https://github.com/syborfcomputer/syborf-sentinel/milestones">GitHub Milestones</a></div>
+    </div>
+  </footer>
+  <script src="assets/app.js"></script>
+</body>
+</html>

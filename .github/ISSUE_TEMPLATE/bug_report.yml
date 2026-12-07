@@ -1,0 +1,55 @@
+name: Bug Report
+description: Report a reproducible bug, crash, false positive, or performance issue in Syborf Sentinel™
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve **Syborf Sentinel™**.
+        **Security notice:** If this bug is a security vulnerability, kernel crash/privilege escalation, or detection bypass, please stop and report it privately via [GitHub Security Advisories](https://github.com/syborfcomputer/syborf-sentinel/security/advisories/new) or `syborf.security@gmail.com`.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      options:
+        - sentinel-cli
+        - sentinel-core (cache / broker / correlator)
+        - sentinel-worker (PE / entropy / static scanner)
+        - sentinel-ipc
+        - driver/sentinel-sensor
+        - bench / test harness
+        - Documentation / Website
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the Bug
+      description: Clear summary of what went wrong and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Run `sentinel-cli scan ...`
+        2. Observe output / exit code...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment Details
+      description: OS version, architecture, Rust version, and Syborf Sentinel™ commit/release tag.
+      placeholder: |
+        - OS: Windows 11 24H2 (x64)
+        - Build: v0.1.0-prealpha / main
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs or CLI JSON Output
+      render: text

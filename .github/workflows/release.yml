@@ -1,0 +1,108 @@
+name: Cross-Platform Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Optional version label for manual dry-run artifacts"
+        required: false
+        default: "v0.1.0-prealpha"
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    name: Package (${{ matrix.artifact_name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact_name: syborf-sentinel-windows-x86_64
+            ext: .exe
+            archive: zip
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact_name: syborf-sentinel-linux-x86_64
+            ext: ""
+            archive: tar.gz
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            artifact_name: syborf-sentinel-macos-x86_64
+            ext: ""
+            archive: tar.gz
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            artifact_name: syborf-sentinel-macos-aarch64
+            ext: ""
+            archive: tar.gz
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust target (${{ matrix.target }})
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build release binaries
+        run: cargo build --release --workspace --target ${{ matrix.target }}
+
+      - name: Stage release bundle
+        shell: bash
+        run: |
+          STAGE="dist/${{ matrix.artifact_name }}"
+          mkdir -p "$STAGE"
+          cp "target/${{ matrix.target }}/release/sentinel-cli${{ matrix.ext }}" "$STAGE/"
+          cp "target/${{ matrix.target }}/release/sentinel-worker${{ matrix.ext }}" "$STAGE/"
+          cp README.md LICENSE SECURITY.md CHANGELOG.md "$STAGE/"
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            powershell -Command "Compress-Archive -Path '$STAGE/*' -DestinationPath 'dist/${{ matrix.artifact_name }}.zip'"
+          else
+            tar -czf "dist/${{ matrix.artifact_name }}.tar.gz" -C dist "${{ matrix.artifact_name }}"
+          fi
+
+      - name: Generate SHA-256 checksum
+        shell: bash
+        run: |
+          cd dist
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            sha256sum "${{ matrix.artifact_name }}.zip" > "${{ matrix.artifact_name }}.zip.sha256"
+          else
+            sha256sum "${{ matrix.artifact_name }}.tar.gz" > "${{ matrix.artifact_name }}.tar.gz.sha256"
+          fi
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/*.sha256
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: build-release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') }}
+          generate_release_notes: true
+          files: artifacts/*

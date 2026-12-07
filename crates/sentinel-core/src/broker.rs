@@ -5,7 +5,9 @@
 //! while `sentinel-worker` applies process-level exploit mitigations (ACG,
 //! strict handle checks, image-load restrictions, child-process block) at startup.
 
-use sentinel_ipc::{decode_response, encode_request, ScanRequest, ScanResponse, MAX_RESPONSE_BYTES};
+use sentinel_ipc::{
+    decode_response, encode_request, ScanRequest, ScanResponse, MAX_RESPONSE_BYTES,
+};
 use std::io::{self, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
@@ -71,7 +73,10 @@ impl WorkerBroker {
 
     /// Returns the active or most recently applied sandbox profile.
     pub fn sandbox_profile(&self) -> Option<SandboxProfile> {
-        self.active.as_ref().map(|w| w.profile).or(self.last_profile)
+        self.active
+            .as_ref()
+            .map(|w| w.profile)
+            .or(self.last_profile)
     }
 
     /// Sends a [`ScanRequest`] to the isolated worker, respawning once if the
@@ -158,10 +163,7 @@ fn spawn_worker(worker_path: &Path) -> io::Result<ActiveWorker> {
     #[cfg(windows)]
     let job = {
         use std::os::windows::io::AsRawHandle;
-        attach_restricted_job(
-            child.as_raw_handle() as *mut core::ffi::c_void,
-            WORKER_MEMORY_LIMIT_BYTES,
-        )?
+        attach_restricted_job(child.as_raw_handle(), WORKER_MEMORY_LIMIT_BYTES)?
     };
 
     let stdin = child

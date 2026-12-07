@@ -126,10 +126,14 @@ pub struct ScanResponse {
 /// Encodes a [`ScanRequest`] into a versioned, length-prefixed byte frame.
 pub fn encode_request(req: &ScanRequest) -> Result<Vec<u8>, IpcError> {
     if req.path.len() > MAX_PATH_BYTES {
-        return Err(IpcError::LimitExceeded("request path exceeds MAX_PATH_BYTES"));
+        return Err(IpcError::LimitExceeded(
+            "request path exceeds MAX_PATH_BYTES",
+        ));
     }
     if req.data.len() > MAX_SCAN_PAYLOAD_BYTES {
-        return Err(IpcError::LimitExceeded("request data exceeds MAX_SCAN_PAYLOAD_BYTES"));
+        return Err(IpcError::LimitExceeded(
+            "request data exceeds MAX_SCAN_PAYLOAD_BYTES",
+        ));
     }
 
     let path_bytes = req.path.as_bytes();
@@ -154,7 +158,9 @@ pub fn decode_request(frame: &[u8]) -> Result<ScanRequest, IpcError> {
     let request_id = r.read_u64()?;
     let path_len = r.read_u32()? as usize;
     if path_len > MAX_PATH_BYTES {
-        return Err(IpcError::LimitExceeded("request path exceeds MAX_PATH_BYTES"));
+        return Err(IpcError::LimitExceeded(
+            "request path exceeds MAX_PATH_BYTES",
+        ));
     }
     let path_raw = r.read_bytes(path_len)?;
     let path = std::str::from_utf8(path_raw)
@@ -163,7 +169,9 @@ pub fn decode_request(frame: &[u8]) -> Result<ScanRequest, IpcError> {
 
     let data_len = r.read_u32()? as usize;
     if data_len > MAX_SCAN_PAYLOAD_BYTES {
-        return Err(IpcError::LimitExceeded("request data exceeds MAX_SCAN_PAYLOAD_BYTES"));
+        return Err(IpcError::LimitExceeded(
+            "request data exceeds MAX_SCAN_PAYLOAD_BYTES",
+        ));
     }
     let data = r.read_bytes(data_len)?.to_vec();
     if !r.is_empty() {
@@ -199,7 +207,9 @@ pub fn encode_response(resp: &ScanResponse) -> Result<Vec<u8>, IpcError> {
     }
 
     if buf.len() > MAX_RESPONSE_BYTES {
-        return Err(IpcError::LimitExceeded("response exceeds MAX_RESPONSE_BYTES"));
+        return Err(IpcError::LimitExceeded(
+            "response exceeds MAX_RESPONSE_BYTES",
+        ));
     }
     Ok(buf)
 }
@@ -207,7 +217,9 @@ pub fn encode_response(resp: &ScanResponse) -> Result<Vec<u8>, IpcError> {
 /// Decodes and validates a [`ScanResponse`] from a raw frame.
 pub fn decode_response(frame: &[u8]) -> Result<ScanResponse, IpcError> {
     if frame.len() > MAX_RESPONSE_BYTES {
-        return Err(IpcError::LimitExceeded("response exceeds MAX_RESPONSE_BYTES"));
+        return Err(IpcError::LimitExceeded(
+            "response exceeds MAX_RESPONSE_BYTES",
+        ));
     }
     let mut r = Reader::new(frame);
     let version = r.read_u16()?;

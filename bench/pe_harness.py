@@ -79,12 +79,17 @@ def generate_lcg_bytes(length: int, seed: int = 0x12345678) -> bytes:
 
 
 def find_sentinel_cli(repo_root: Path) -> Path | None:
+    names = ("sentinel-cli.exe", "sentinel-cli")
     for profile in ("release", "debug"):
-        candidate = repo_root / "target" / profile / "sentinel-cli.exe"
-        if candidate.is_file():
-            return candidate
-    found = shutil.which("sentinel-cli")
-    return Path(found) if found else None
+        for name in names:
+            candidate = repo_root / "target" / profile / name
+            if candidate.is_file():
+                return candidate
+    for name in names:
+        found = shutil.which(name)
+        if found:
+            return Path(found)
+    return None
 
 
 def run_benchmark(repo_root: Path) -> dict:
