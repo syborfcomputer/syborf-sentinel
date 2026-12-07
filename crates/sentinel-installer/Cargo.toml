@@ -1,0 +1,15 @@
+[package]
+name = "sentinel-installer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Self-extracting single-file Windows installer executable for Syborf Sentinel"
+
+[[bin]]
+name = "SyborfSentinelSetup"
+path = "src/main.rs"
+
+[dependencies]
+sentinel-scanner = { path = "../sentinel-scanner" }

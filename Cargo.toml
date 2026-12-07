@@ -11,6 +11,7 @@ members = [
     "crates/sentinel-policy",
     "crates/sentinel-core",
     "crates/sentinel-cli",
+    "crates/sentinel-installer",
 ]
 
 [workspace.package]

@@ -1,9 +1,6 @@
 //! Operator and developer CLI for Syborf Sentinel™ (Milestone 1.2).
 
-mod commands;
-mod dashboard;
-mod monitor;
-mod service;
+use sentinel_cli::{commands, dashboard, monitor, service};
 
 use sentinel_core::broker::WorkerBroker;
 use sentinel_core::cache::CleanFileCache;

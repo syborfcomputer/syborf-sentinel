@@ -7,6 +7,14 @@ authors.workspace = true
 repository.workspace = true
 description = "Operator and developer CLI for Syborf Sentinel"
 
+[[bin]]
+name = "sentinel-cli"
+path = "src/main.rs"
+
+[[bin]]
+name = "SyborfSentinel"
+path = "src/launcher.rs"
+
 [features]
 default = []
 real-enforcement = ["sentinel-containment/real-enforcement"]

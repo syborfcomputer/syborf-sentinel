@@ -109,6 +109,7 @@ refreshState(); setInterval(refreshState, 5000);
 pub fn run_dashboard_cmd(args: &[String]) -> i32 {
     let mut port: u16 = 7845;
     let mut with_monitor = false;
+    let mut enforce = false;
     let mut open_browser = false;
     let mut once = false;
 
@@ -118,6 +119,7 @@ pub fn run_dashboard_cmd(args: &[String]) -> i32 {
     for a in args {
         match a.as_str() {
             "--with-monitor" => with_monitor = true,
+            "--enforce" => enforce = true,
             "--open" => open_browser = true,
             "--once" => once = true,
             _ => {}
@@ -139,7 +141,7 @@ pub fn run_dashboard_cmd(args: &[String]) -> i32 {
         Some(thread::spawn(move || {
             let opts = MonitorOptions {
                 quiet: true,
-                enforce: ContainmentEngine::is_real_enforcement_compiled(),
+                enforce,
                 ..MonitorOptions::default()
             };
             let _ = run_monitor_loop(opts, stop_bg);
@@ -152,7 +154,14 @@ pub fn run_dashboard_cmd(args: &[String]) -> i32 {
     println!("=== Syborf Sentinel™ Local Endpoint Dashboard ===");
     println!("Listening (loopback only) : {url}");
     if with_monitor {
-        println!("Background Live Monitor   : ACTIVE");
+        println!(
+            "Background Live Monitor   : ACTIVE (mode={})",
+            if enforce && ContainmentEngine::is_real_enforcement_compiled() {
+                "Enforce"
+            } else {
+                "Simulation"
+            }
+        );
     }
 
     if open_browser {
