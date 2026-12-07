@@ -1,0 +1,10 @@
+[package]
+name = "sentinel-ipc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Versioned, bounds-checked IPC protocol for Syborf Sentinel"
+
+[dependencies]

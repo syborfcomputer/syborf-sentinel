@@ -1,0 +1,31 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# Windows kernel driver & signing artifacts
+*.sys
+*.pdb
+*.obj
+*.lib
+*.exp
+*.cer
+*.pfx
+*.cat
+*.inf
+x64/
+ARM64/
+Debug/
+Release/
+
+# Runtime caches, logs & databases
+*.db
+*.sqlite
+*.lmdb
+*.log
+
+# Python & benchmark temp artifacts
+__pycache__/
+*.pyc
+.venv/
+bench/out/
