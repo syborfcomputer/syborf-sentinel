@@ -1,5 +1,7 @@
 //! Operator and developer CLI for Syborf Sentinel™ (Milestone 1.2).
 
+mod commands;
+
 use sentinel_core::broker::WorkerBroker;
 use sentinel_core::cache::CleanFileCache;
 use sentinel_core::correlator::ProcessCorrelator;
@@ -20,9 +22,16 @@ fn main() {
         "--version" | "version" => {
             println!("Syborf Sentinel™ CLI v{}", env!("CARGO_PKG_VERSION"));
         }
-        "status" => print_status(),
+        "status" => {
+            print_status();
+            commands::print_engine_status();
+        }
         "scan" => {
-            let code = run_scan(&args[1..]);
+            let code = if commands::should_use_parallel_scanner(&args[1..]) {
+                commands::run_scanner_cmd(&args[1..])
+            } else {
+                run_scan(&args[1..])
+            };
             if code != 0 {
                 process::exit(code);
             }
@@ -34,7 +43,35 @@ fn main() {
             }
         }
         "events" => {
-            let code = run_events(&args[1..]);
+            let code = if args.get(1).map(String::as_str) == Some("check-chain") {
+                run_events(&args[1..])
+            } else {
+                commands::run_events_cmd(&args[1..])
+            };
+            if code != 0 {
+                process::exit(code);
+            }
+        }
+        "quarantine" => {
+            let code = commands::run_quarantine_cmd(&args[1..]);
+            if code != 0 {
+                process::exit(code);
+            }
+        }
+        "policy" => {
+            let code = commands::run_policy_cmd(&args[1..]);
+            if code != 0 {
+                process::exit(code);
+            }
+        }
+        "health" => {
+            let code = commands::run_health_cmd();
+            if code != 0 {
+                process::exit(code);
+            }
+        }
+        "update" => {
+            let code = commands::run_update_cmd();
             if code != 0 {
                 process::exit(code);
             }
@@ -52,9 +89,13 @@ fn print_usage() {
         "Syborf Sentinel™ CLI v{}\n\
          Usage:\n\
          \tsentinel status\n\
-         \tsentinel scan <path> [--recursive] [--json] [--no-cache] [--worker <path>]\n\
+         \tsentinel scan <path> [--recursive] [--parallel <jobs>] [--json] [--no-cache] [--worker <path>]\n\
          \tsentinel cache <stats|clear> [--json]\n\
-         \tsentinel events check-chain <parent> <child> [cmdline]\n\
+         \tsentinel events [check-chain <parent> <child> [cmdline] | history [--limit N] | simulate]\n\
+         \tsentinel quarantine [list [--limit N] | file <path> [--reason R] | block-hash <sha256>]\n\
+         \tsentinel policy [show | validate <file.json> | apply <file.json>]\n\
+         \tsentinel health\n\
+         \tsentinel update\n\
          \tsentinel version",
         env!("CARGO_PKG_VERSION")
     );

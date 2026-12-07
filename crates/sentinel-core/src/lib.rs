@@ -5,3 +5,4 @@ pub mod broker;
 pub mod cache;
 pub mod correlator;
 pub mod engine;
+pub mod sensor;

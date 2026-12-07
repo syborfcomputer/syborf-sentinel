@@ -8,5 +8,6 @@ repository.workspace = true
 description = "Core endpoint protection orchestrator, clean-file cache, and process-tree correlator for Syborf Sentinel"
 
 [dependencies]
+sentinel-events = { path = "../sentinel-events" }
 sentinel-ipc = { path = "../sentinel-ipc" }
 sentinel-worker = { path = "../sentinel-worker" }

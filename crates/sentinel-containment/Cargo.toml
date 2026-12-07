@@ -1,0 +1,14 @@
+[package]
+name = "sentinel-containment"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Endpoint containment engine (Simulation default, feature-flagged real enforcement)"
+
+[features]
+default = []
+real-enforcement = []
+
+[dependencies]

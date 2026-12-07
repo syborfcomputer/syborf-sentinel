@@ -10,3 +10,9 @@ description = "Operator and developer CLI for Syborf Sentinel"
 [dependencies]
 sentinel-core = { path = "../sentinel-core" }
 sentinel-ipc = { path = "../sentinel-ipc" }
+sentinel-events = { path = "../sentinel-events" }
+sentinel-rules = { path = "../sentinel-rules" }
+sentinel-storage = { path = "../sentinel-storage" }
+sentinel-containment = { path = "../sentinel-containment" }
+sentinel-scanner = { path = "../sentinel-scanner" }
+sentinel-policy = { path = "../sentinel-policy" }

@@ -3,6 +3,12 @@ resolver = "2"
 members = [
     "crates/sentinel-ipc",
     "crates/sentinel-worker",
+    "crates/sentinel-events",
+    "crates/sentinel-rules",
+    "crates/sentinel-storage",
+    "crates/sentinel-containment",
+    "crates/sentinel-scanner",
+    "crates/sentinel-policy",
     "crates/sentinel-core",
     "crates/sentinel-cli",
 ]

@@ -1,0 +1,12 @@
+[package]
+name = "sentinel-storage"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "SQLite repository storage engine for events, detections, policies, and quarantine records"
+
+[dependencies]
+sentinel-events = { path = "../sentinel-events" }
+sentinel-rules = { path = "../sentinel-rules" }

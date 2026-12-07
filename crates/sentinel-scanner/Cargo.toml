@@ -1,0 +1,12 @@
+[package]
+name = "sentinel-scanner"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Parallel recursive file scanner supporting EXE, DLL, PS1, BAT, and ZIP inspection"
+
+[dependencies]
+sentinel-ipc = { path = "../sentinel-ipc" }
+sentinel-worker = { path = "../sentinel-worker" }

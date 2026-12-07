@@ -1,0 +1,10 @@
+[package]
+name = "sentinel-events"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Core security event model, normalization, bounded async/threaded queue, internal bus, and structured logging for Syborf Sentinel"
+
+[dependencies]
